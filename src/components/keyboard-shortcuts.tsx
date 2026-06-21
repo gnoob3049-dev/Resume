@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { Keyboard, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useTheme } from 'next-themes';
+import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
 interface Shortcut {
   keys: string[];
@@ -27,34 +28,26 @@ const SHORTCUTS: Shortcut[] = [
 /**
  * KeyboardShortcuts — a help overlay triggered by pressing `?`. Also renders a
  * small floating button (bottom-right) to open the overlay with a mouse.
+ * Wires up all documented shortcuts via custom events that pages listen to.
  */
 export function KeyboardShortcuts() {
-  const [open, setOpen] = React.useState(false);
+  const { overlayOpen, setOverlayOpen } = useKeyboardShortcuts();
+  const { setTheme, resolvedTheme } = useTheme();
 
+  // Listen for the toggle-theme event.
   React.useEffect(() => {
-    function handler(e: KeyboardEvent) {
-      // Ignore if the user is typing in an input/textarea.
-      const tag = (e.target as HTMLElement)?.tagName;
-      const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable;
-
-      if (e.key === '?' && !isInput) {
-        e.preventDefault();
-        setOpen((v) => !v);
-        return;
-      }
-      if (e.key === 'Escape') {
-        setOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, []);
+    const handler = () => {
+      setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+    };
+    window.addEventListener('ats-toggle-theme', handler);
+    return () => window.removeEventListener('ats-toggle-theme', handler);
+  }, [setTheme, resolvedTheme]);
 
   return (
     <>
       {/* Floating button */}
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => setOverlayOpen(true)}
         className="fixed bottom-4 right-4 z-40 flex size-10 items-center justify-center rounded-full border bg-background/80 text-muted-foreground shadow-lg backdrop-blur transition-all hover:scale-110 hover:text-foreground print:hidden"
         aria-label="Keyboard shortcuts"
         title="Press ? for keyboard shortcuts"
@@ -63,17 +56,17 @@ export function KeyboardShortcuts() {
       </button>
 
       {/* Overlay */}
-      {open && (
+      {overlayOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
-          onClick={() => setOpen(false)}
+          onClick={() => setOverlayOpen(false)}
         >
           <div
             className="relative w-full max-w-lg rounded-2xl border bg-card p-6 shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              onClick={() => setOpen(false)}
+              onClick={() => setOverlayOpen(false)}
               className="absolute right-4 top-4 text-muted-foreground transition-colors hover:text-foreground"
               aria-label="Close"
             >

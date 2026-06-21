@@ -30,6 +30,7 @@ export function AnalyzeForm({ onBlocked }: Props) {
   const [resume, setResume] = React.useState('');
   const [job, setJob] = React.useState('');
   const [loading, setLoading] = React.useState(false);
+  const resumeRef = React.useRef<HTMLTextAreaElement>(null);
 
   const resumeWords = resume.trim() ? resume.trim().split(/\s+/).length : 0;
   const jobWords = job.trim() ? job.trim().split(/\s+/).length : 0;
@@ -40,6 +41,30 @@ export function AnalyzeForm({ onBlocked }: Props) {
     setJob(SAMPLE_JOB);
     toast.success('Sample resume & job description loaded.');
   }
+
+  // Stable ref to handleAnalyze so the keyboard listener doesn't go stale.
+  const analyzeRef = React.useRef<() => void>(() => {});
+  analyzeRef.current = handleAnalyze;
+  const sampleRef = React.useRef<() => void>(() => {});
+  sampleRef.current = loadSample;
+
+  // Listen for keyboard shortcut events.
+  React.useEffect(() => {
+    const onAnalyze = () => analyzeRef.current();
+    const onSample = () => sampleRef.current();
+    const onFocus = () => {
+      resumeRef.current?.focus();
+      resumeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    window.addEventListener('ats-analyze', onAnalyze);
+    window.addEventListener('ats-sample', onSample);
+    window.addEventListener('ats-focus-input', onFocus);
+    return () => {
+      window.removeEventListener('ats-analyze', onAnalyze);
+      window.removeEventListener('ats-sample', onSample);
+      window.removeEventListener('ats-focus-input', onFocus);
+    };
+  }, []);
 
   async function handleAnalyze() {
     if (!resume.trim() || !job.trim()) {
@@ -118,6 +143,7 @@ export function AnalyzeForm({ onBlocked }: Props) {
           </div>
         </div>
         <Textarea
+          ref={resumeRef}
           id="resume"
           value={resume}
           onChange={(e) => setResume(e.target.value)}

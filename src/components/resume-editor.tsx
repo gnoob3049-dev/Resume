@@ -85,6 +85,7 @@ export function ResumeEditor({ resumeText, jobText, currentScore, onReanalyze }:
               size="sm"
               className="gap-1.5"
               onClick={() => setEditing(true)}
+              data-action="edit-resume"
             >
               <Pencil className="size-3.5" />
               Edit & re-score
@@ -124,6 +125,7 @@ export function ResumeEditor({ resumeText, jobText, currentScore, onReanalyze }:
               size="sm"
               className="mt-3 gap-1.5"
               onClick={() => setEditing(true)}
+              data-action="edit-resume"
             >
               <Pencil className="size-3.5" />
               Start editing

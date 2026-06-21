@@ -13,6 +13,7 @@ import { KeywordPanels } from '@/components/keyword-panels';
 import { DensityHeatmap } from '@/components/density-heatmap';
 import { SuggestionsPanel } from '@/components/suggestions-panel';
 import { KeywordChart } from '@/components/keyword-chart';
+import { SectionAnalyzer } from '@/components/section-analyzer';
 import { JobHighlighter } from '@/components/job-highlighter';
 import { ScoreHistory } from '@/components/score-history';
 import { ResumeEditor } from '@/components/resume-editor';
@@ -47,6 +48,26 @@ export default function ResultPage() {
     },
     [jobText, setInputs, setResult]
   );
+
+  // Keyboard shortcut listeners (print, edit, unlock).
+  React.useEffect(() => {
+    const onPrint = () => window.print();
+    const onUnlock = () => setUnlockOpen(true);
+    const onEdit = () => {
+      // Click the "Edit & re-score" button if present.
+      const btn = document.querySelector('[data-action="edit-resume"]') as HTMLButtonElement | null;
+      btn?.click();
+      btn?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    window.addEventListener('ats-print', onPrint);
+    window.addEventListener('ats-unlock', onUnlock);
+    window.addEventListener('ats-edit', onEdit);
+    return () => {
+      window.removeEventListener('ats-print', onPrint);
+      window.removeEventListener('ats-unlock', onUnlock);
+      window.removeEventListener('ats-edit', onEdit);
+    };
+  }, [setUnlockOpen]);
 
   const paid = isPaid(paidTier);
 
@@ -258,6 +279,19 @@ export default function ResultPage() {
             onUnlock={() => setUnlockOpen(true)}
           />
         </div>
+
+        {/* Section analyzer (score by resume section) */}
+        {!isShared && (
+          <div className="mt-6">
+            <SectionAnalyzer
+              present={present}
+              totalKeywords={totalKeywords}
+              resumeText={resumeText}
+              paid={paid}
+              onUnlock={() => setUnlockOpen(true)}
+            />
+          </div>
+        )}
 
         {/* Job description highlighter */}
         {!isShared && jobText && (

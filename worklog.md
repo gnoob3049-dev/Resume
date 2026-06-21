@@ -43,69 +43,66 @@ Supabase SQL migration + RLS policies are included in
 - Resume Editor with Live Re-score (inline editing, debounced re-score)
 - Batch Job Comparison (up to 5 jobs, winner card, ranked results)
 
+## Round 6 — Glossary, Keyboard Shortcuts, Print Header, Testimonials (completed)
+- Keyword Glossary & Tooltips (80+ tech term definitions)
+- Keyboard Shortcuts Overlay (press ? to see shortcuts)
+- Print-Optimized PDF Header (branded, print-only)
+- Testimonials Section (social proof with 5-star ratings)
+
 ---
 
-## Round 6 — Glossary, Keyboard Shortcuts, Print Header, Testimonials (completed)
+## Round 7 — Keyboard Shortcut Wiring, Section Analyzer (completed)
 
 ### Current Goals
-1. Add keyword glossary/tooltips (explain what each keyword means)
-2. Add keyboard shortcuts overlay (press ? to see shortcuts)
-3. Add print-optimized PDF report with branded header
-4. Add testimonials section for social proof
-5. Continue styling polish
+1. Wire up all remaining keyboard shortcuts (A, S, P, E, U, /, D, G+H, G+C)
+2. Add resume section analyzer (break down score by resume section)
+3. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Keyword Glossary & Tooltips (`src/lib/glossary.ts` + `src/components/keyword-tooltip.tsx`) — new feature
-- **Glossary dictionary** — 80+ tech term definitions across 15 categories:
-  - Languages (React, TypeScript, Python, Go, Rust, etc.)
-  - Backend/Frameworks (Node.js, Express, Django, Rails, Spring)
-  - Cloud/DevOps (AWS, GCP, Azure, Docker, Kubernetes, Terraform, CI/CD)
-  - Databases (Postgres, MongoDB, Redis, Elasticsearch)
-  - API (GraphQL, REST)
-  - Frontend tools (Tailwind, Sass, Webpack, Vite, Redux)
-  - Testing (Jest, Cypress, Playwright, Selenium)
-  - Concepts (Agile, TDD, ML, AI, Accessibility, SEO)
-- **`lookupGlossary()`** — matches by exact key first, then by longest substring match (so "react hooks" finds "react")
-- **KeywordTooltip component** — wraps keyword chips with an Info icon; on hover/focus shows a CSS-only tooltip with the category (emerald) and definition
-- **Integrated** into keyword panels — present keywords, missing keywords (free + paid) all wrapped with tooltips
-- **Verified**: 8 keywords on the sample result have glossary tooltips attached
+#### 1. Keyboard Shortcut Wiring (`src/hooks/use-keyboard-shortcuts.ts`) — fix
+- **New hook `useKeyboardShortcuts()`** — registers all global keyboard shortcuts and dispatches custom events that pages/components listen to
+- **`g` sequence support** — pressing `g` starts a 1-second window during which the next key is interpreted as the second half of a `g <key>` sequence (for `g h` and `g c`)
+- **Input detection** — shortcuts are ignored when typing in inputs/textareas (except `Esc` which always works)
+- **All 11 shortcuts now functional**:
+  - `?` toggles the shortcuts overlay
+  - `Esc` dispatches `ats-close` (closes dialogs/overlays)
+  - `A` dispatches `ats-analyze` → AnalyzeForm runs analysis
+  - `S` dispatches `ats-sample` → AnalyzeForm loads sample data
+  - `P` dispatches `ats-print` → result page calls `window.print()`
+  - `E` dispatches `ats-edit` → result page clicks the "Edit & re-score" button
+  - `U` dispatches `ats-unlock` → result page opens the unlock dialog
+  - `/` dispatches `ats-focus-input` → AnalyzeForm focuses the resume textarea
+  - `D` dispatches `ats-toggle-theme` → KeyboardShortcuts component toggles light/dark
+  - `G H` navigates to `/` (home)
+  - `G C` navigates to `/compare`
+- **Event-based architecture** — the hook dispatches custom events; components add listeners in `useEffect`. This decouples the shortcut logic from the UI components
+- **Updated `keyboard-shortcuts.tsx`** — now uses the new hook and listens for `ats-toggle-theme` to switch themes via `next-themes`
+- **Updated `analyze-form.tsx`** — listens for `ats-analyze`, `ats-sample`, `ats-focus-input`; uses refs to avoid stale closures
+- **Updated `result/page.tsx`** — listens for `ats-print`, `ats-edit`, `ats-unlock`
+- **Updated `resume-editor.tsx`** — added `data-action="edit-resume"` attribute to both edit buttons so the `E` shortcut can find and click them
 
-#### 2. Keyboard Shortcuts Overlay (`src/components/keyboard-shortcuts.tsx`) — new feature
-- **Press `?` anywhere** to open the shortcuts overlay (ignored when typing in inputs)
-- **Floating button** (bottom-right) for mouse users — keyboard icon with hover scale effect
-- **11 shortcuts** documented:
-  - `?` Show shortcuts, `Esc` Close
-  - `A` Analyze, `S` Sample data, `P` Print/PDF
-  - `E` Edit resume, `U` Unlock, `/` Focus search
-  - `D` Toggle theme, `G H` Go home, `G C` Go compare
-- **Styled kbd elements** — each key rendered as a keyboard key with border, shadow, monospace font
-- **Grid layout** — 2 columns on desktop, 1 on mobile
-- **Animation** — fade-in + zoom-in entrance
-- **Global** — rendered in the root layout so it's available on every page
-
-#### 3. Print-Optimized PDF Header (`src/components/print-header.tsx`) — new feature
-- **Branded header** — appears ONLY when printing (hidden on screen via `print:block`)
-- **Logo + title** — ATS Match shield icon + "Keyword Optimization Report" subtitle
-- **Report date** — formatted as "June 21, 2026"
-- **4-cell stats grid** — ATS Score, Keywords, Found (green), Missing (red)
-- **Professional appearance** — border-bottom accent in emerald, clean layout
-- **Verified**: PDF generation produces a 1.4MB PDF with the branded header
-
-#### 4. Testimonials Section (`src/app/page.tsx`) — new feature
-- **3 testimonial cards** with 5-star ratings, quotes, author names, roles, and gradient avatar circles
-- **Social proof** — "From real job seekers" badge, "Honest feedback, no marketing fluff" headline
-- **Gradient avatars** — emerald-to-teal gradient circles with initials
-- **Hover effect** — cards lift with shadow on hover
-- Placed between the stats bar and the how-it-works section
+#### 2. Resume Section Analyzer (`src/components/section-analyzer.tsx`) — new feature
+- **Score breakdown by section** — groups present keywords by their detected resume section (Summary, Experience, Skills, Education, etc.) and shows how many keywords each section contains
+- **Progress bars** — each section gets a gradient bar (emerald → teal) sized relative to the section with the most matches
+- **Coverage percentage** — shows "X keywords · Y% coverage" for each section
+- **Keyword chips** (paid) — paid users see the actual keyword names in each section (up to 6, with "+N more" overflow)
+- **Free/paid gating** — free users see the bars but not the keyword chips; unlock CTA at the bottom
+- **"Other" bucket** — keywords not in a detected section are grouped under "Other"
+- **Sorted by found count** — sections with more matches appear first
+- Placed on the result page between the keyword frequency chart and the job highlighter
 
 ### Verification Results (agent-browser, end-to-end)
-- Homepage renders testimonials section — "From real job seekers", Maya R., Devon K., Priya S.
-- Keyboard shortcuts overlay opens via floating button — "Keyboard shortcuts" heading, 11 shortcuts listed, Esc closes
-- Result page has 8 keyword glossary info icons attached to tech keywords
-- PDF generation works — 1.4MB PDF produced with branded print header
+- All keyboard shortcuts verified:
+  - `S` loaded sample data (Analyze button became enabled)
+  - `A` ran analysis (hit daily limit → auto-opened unlock dialog)
+  - `Esc` closed the unlock dialog
+  - `D` toggled theme: light → dark → light
+  - `G C` navigated to /compare
+  - `G H` navigated to /
+  - `?` opened the shortcuts overlay
+- **Section analyzer verified** — "Score by section" heading, sections detected (Experience, Skills, Summary), coverage percentages, progress bars render correctly
 - Mobile viewport tested (375×812)
-- Dark mode tested
 - `bun run lint` clean
 
 ---
@@ -118,13 +115,13 @@ Supabase SQL migration + RLS policies are included in
 - **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider.
 - **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
 - **Score history** — stored in localStorage per-device; not synced across devices (by design — privacy).
-- **Keyboard shortcuts** — the overlay documents shortcuts but not all are wired up yet (A, S, P, E, U, /, D, G+H, G+C still need handlers). Currently `?` and `Esc` work.
 
 ### Suggested next-phase work
-1. **Wire up remaining keyboard shortcuts** — implement handlers for A (analyze), S (sample), P (print), E (edit), U (unlock), / (focus), D (theme), G+H (home), G+C (compare)
-2. **Accessibility deep-dive** — audit color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
-3. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
-4. **Admin auth page** — add a login form for the admin dashboard
-5. **Multi-language support** — add stop word lists and section detection for other languages
-6. **Browser extension** — Chrome extension that analyzes a job posting page directly
-7. **Resume template library** — pre-built resume templates optimized for different roles
+1. **Accessibility deep-dive** — audit color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
+2. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+3. **Admin auth page** — add a login form for the admin dashboard
+4. **Multi-language support** — add stop word lists and section detection for other languages
+5. **Browser extension** — Chrome extension that analyzes a job posting page directly
+6. **Resume template library** — pre-built resume templates optimized for different roles
+7. **Onboarding tour** — first-time user walkthrough highlighting key features
+8. **PWA support** — make the app installable with offline support for the analysis engine

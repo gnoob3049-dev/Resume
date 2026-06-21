@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { PdfUploader } from '@/components/pdf-uploader';
+import { LiveScorePreview } from '@/components/live-score-preview';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { analyze } from '@/lib/keywords';
@@ -177,6 +178,11 @@ export function AnalyzeForm({ onBlocked }: Props) {
             Clear
           </button>
         </div>
+      </div>
+
+      {/* Live score preview (appears when both fields have enough text) */}
+      <div className="lg:col-span-2">
+        <LiveScorePreview resume={resume} job={job} />
       </div>
 
       {/* Action bar */}

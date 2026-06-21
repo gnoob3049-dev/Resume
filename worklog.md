@@ -48,66 +48,63 @@ Supabase SQL migration + RLS policies are included in
 
 ## Round 3 — Synonyms, Export, Admin Dashboard, Chart (completed)
 
+### Completed
+- **Synonym Matching** — 40+ canonical tech terms with aliases (JavaScript↔JS, React↔React.js, Kubernetes↔K8s, PostgreSQL↔Postgres); three-tier match strength (exact/synonym/partial)
+- **Keyword Export** — CSV and JSON download with free/paid gating
+- **Admin Dashboard** (`/admin` + `/api/admin/stats`) — stat cards, 7-day bar chart, tier breakdown, recent unlocks table; gated behind ADMIN_TOKEN
+- **Keyword Frequency Chart** — horizontal bar chart, color-coded by match status
+
+---
+
+## Round 4 — Job Highlighter, Score History, Live Preview (completed)
+
 ### Current Goals
-1. Add keyword synonyms dictionary (React.js=React, JS=JavaScript, K8s=Kubernetes)
-2. Add keyword export (CSV/JSON download)
-3. Add admin usage dashboard
-4. Add keyword frequency chart visualization
-5. Continue styling polish
+1. Add job description keyword highlighter (show keywords in context)
+2. Add score history tracker (store recent analyses client-side, show trend)
+3. Add live score preview on homepage (real-time feedback as user types)
+4. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Synonym Matching (`src/lib/keywords.ts`) — major algorithm upgrade
-- **SYNONYMS dictionary** — 40+ canonical tech terms with their aliases:
-  - Languages: JavaScript↔JS/ES6/Node, TypeScript↔TS, Python↔Py, C++↔CPP, Go↔Golang
-  - Frameworks: React↔React.js/ReactJS, Next.js↔NextJS, Vue.js↔Vue, Angular↔AngularJS, Svelte↔SvelteKit
-  - Cloud: AWS↔Amazon Web Services, GCP↔Google Cloud, Kubernetes↔K8s, Docker↔Containers
-  - Databases: PostgreSQL↔Postgres/PSQL, MongoDB↔Mongo, MySQL↔MariaDB
-  - Concepts: REST↔RESTful, GraphQL↔GQL, ML↔Machine Learning, UX↔User Experience, OOP↔Object Oriented
-- **`findSynonymMatch()`** — reverse-lookup function that checks all aliases of a keyword against the resume. Uses word-boundary regex for short forms (so "JS" doesn't match inside "JSON") and plain `includes` for longer forms.
-- **Three-tier match strength**: exact (100% weight) → synonym (75% weight) → partial/stemmed (50% weight). The `MatchStrength` type now includes `'synonym'`.
-- **`scoreResume()` updated** — checks exact → synonym → partial in sequence, with `continue` statements for clean flow control.
-- **UI updates** — synonym matches show a teal Shuffle icon with "(synonym)" label; the result header shows synonym count alongside partial count.
+#### 1. Job Description Highlighter (`src/components/job-highlighter.tsx`) — new feature
+- **Keywords in context** — renders the job description with detected keywords highlighted directly in the text:
+  - Present (exact) → emerald background
+  - Present (synonym) → teal background
+  - Present (partial) → amber background
+  - Missing → red background
+- **Overlap resolution** — scans all keyword occurrences, sorts by position, removes overlapping spans (keeps the longest)
+- **Expand/collapse** — long job descriptions are truncated to ~280px height with a gradient fade; "Show full" / "Show less" toggle
+- **Free vs paid gating** — free users see only the top 5 missing keywords highlighted; the rest are hidden with an unlock CTA
+- **Summary line** — "16 found · 5 missing · 9 hidden highlighted above"
+- **Tooltip on hover** — each highlighted keyword shows its match status
 
-#### 2. Keyword Export (`src/components/export-button.tsx`) — new feature
-- **Dropdown menu** with CSV and JSON options (using shadcn DropdownMenu)
-- **CSV export** — Type, Keyword, Frequency, Location, Match Strength columns; free users get top 5 missing + a note about hidden keywords
-- **JSON export** — structured data including present/missing keywords, suggestions, score, tier, and export timestamp
-- **Free vs paid gating** — free exports include a watermark note and only the visible keywords; paid exports include the full list
-- **Toast feedback** — "CSV report downloaded" / "JSON report downloaded" on success
-- Added to both the top and bottom action bars on the result page
+#### 2. Score History Tracker (`src/hooks/use-score-history.ts` + `src/components/score-history.tsx`) — new feature
+- **Client-side storage** — stores up to 10 recent analyses in localStorage (`ats-score-history` key); data never leaves the browser
+- **`useScoreHistory` hook** — subscribes to localStorage changes via storage events + a custom `ats-score-history-updated` event for same-tab updates
+- **`addScoreEntry()`** — called from the result page's useEffect; records score, present count, total keywords, timestamp, and a derived label (first meaningful line of the job description)
+- **ScoreHistory component** — displays:
+  - **Sparkline trend chart** — SVG line chart with gradient area fill, showing score over time
+  - **Trend indicator** — "Improving" / "Declining" / "Steady" (compares first-half avg vs second-half avg)
+  - **History list** — each entry shows score (color-coded), label, keyword count, and time ago ("2m ago", "1h ago", "3d ago")
+  - **LATEST badge** on the most recent entry
+  - **Clear button** to wipe history
+- **First-run experience** — shows "This is your first analysis. Run more to see your score trend over time." when only 1 entry exists
 
-#### 3. Admin Dashboard (`src/app/admin/page.tsx` + `/api/admin/stats`) — new feature
-- **`GET /api/admin/stats`** — aggregates from the database:
-  - Total unlocks + breakdown by tier (unlock/supporter/pro)
-  - Total analyses + last 7 days breakdown
-  - Unique users (cookies + emails)
-  - Estimated revenue ($1/$5/$10 per tier)
-  - 10 most recent unlocks with masked emails
-- **Security** — gated behind `ADMIN_TOKEN` env var (bearer token). In demo mode (no token) the dashboard is open with a warning banner.
-- **Dashboard UI** (`/admin`):
-  - 4 stat cards: Total unlocks, Total analyses, Unique users, Est. revenue (with colored icons)
-  - 7-day analyses bar chart (CSS-based, gradient bars, day labels)
-  - Tier breakdown with progress bars (emerald/amber/violet per tier)
-  - Recent unlocks table with masked emails (e.g., `j••••n@example.com`)
-  - Demo-mode warning banner explaining how to set ADMIN_TOKEN
-- **Footer link** — "Admin" added to the footer Legal column
-
-#### 4. Keyword Frequency Chart (`src/components/keyword-chart.tsx`) — new feature
-- **Horizontal bar chart** showing the top 12 keywords by frequency
-- **Color-coded bars**: emerald (exact match), teal (synonym), amber (partial), red (missing)
-- **Free vs paid gating** — free users see top 6; the rest are blurred behind an unlock CTA
-- **Gradient bars** with frequency count labels
-- **Legend** — "Found" / "Missing" color key
-- Added to the result page between the keyword panels and the density heatmap
+#### 3. Live Score Preview (`src/components/live-score-preview.tsx`) — new feature
+- **Real-time mini score** — appears on the homepage analyze form when both textareas have enough text (30+ chars)
+- **Debounced analysis** — runs the full keyword analysis client-side after 300ms of inactivity (no server round-trip)
+- **Mini score ring** — small SVG circle showing the live score with color-coded fill (red/amber/emerald)
+- **Status label** — "Live preview · Getting there" with "16/30 keywords found · click Analyze for the full report"
+- **Animated entrance** — fade-in + slide-up animation when it appears
+- **No daily-limit impact** — the live preview does NOT count against the free daily limit; only clicking "Analyze My Resume" does
 
 ### Verification Results (agent-browser, end-to-end)
-- Homepage renders correctly; no console/runtime errors
-- **Synonym matching verified** — crafted a resume using "JS, TS, Vue, K8s, Postgres" against a job using "JavaScript, TypeScript, Vue.js, Kubernetes, PostgreSQL". Result: 10/16 keywords found with **4 synonyms** detected and labeled correctly in the UI.
-- **Export verified** — CSV export triggered download with "CSV saved!" button feedback; dropdown shows CSV (Spreadsheet) and JSON (Structured data) options
-- **Admin dashboard verified** — shows real data: 4 unlocks, 12 analyses, 8 unique users, $4 estimated revenue; tier breakdown bars render; 7-day chart renders; recent unlocks table with masked emails
-- **Keyword chart** renders with color-coded bars and legend
+- Homepage renders correctly; live score preview appears when sample data is loaded — "Live preview · Getting there" with "16/30 keywords found"
+- Result page renders all new sections; no console/runtime errors
+- **Job highlighter verified** — "Job description — keywords in context" with "16 found · 5 missing · 9 hidden highlighted above"; "Show full" / "Show less" toggle works
+- **Score history verified** — first analysis shows "This is your first analysis. Run more to see your score trend over time." message
 - Mobile viewport tested (375×812) — responsive
+- Dark mode tested — correct color scheme
 - `bun run lint` clean
 
 ---
@@ -119,13 +116,15 @@ Supabase SQL migration + RLS policies are included in
 - **Admin security** — in demo mode (no ADMIN_TOKEN), the dashboard is open. Production MUST set ADMIN_TOKEN.
 - **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider.
 - **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
+- **Score history** — stored in localStorage per-device; not synced across devices (by design — privacy).
 
 ### Suggested next-phase work
-1. **Job description keyword highlighter** — show the job description with keywords highlighted in context (present=green, missing=red)
-2. **Resume scoring trends** — if user analyzes multiple times, show a trend line of score changes (stored client-side)
-3. **Batch analysis** — upload multiple job descriptions and compare which one matches best
-4. **Accessibility deep-dive** — audit heatmap/chart color contrast, add aria-live to toast, ensure screen reader navigation for the score ring
-5. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
-6. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
-7. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
-8. **Keyword density over time** — track how the user's score changes as they edit their resume (live re-score)
+1. **Batch analysis** — upload multiple job descriptions and compare which one matches best
+2. **Accessibility deep-dive** — audit heatmap/chart/highlighter color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
+3. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+4. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
+5. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
+6. **Resume editor with live re-score** — let users edit their resume on the result page and watch the score update in real-time
+7. **Keyword density over time** — track how the user's score changes as they edit their resume
+8. **Multi-language support** — add stop word lists and section detection for other languages
+9. **Browser extension** — Chrome extension that analyzes a job posting page directly

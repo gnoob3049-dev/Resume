@@ -13,6 +13,8 @@ import { KeywordPanels } from '@/components/keyword-panels';
 import { DensityHeatmap } from '@/components/density-heatmap';
 import { SuggestionsPanel } from '@/components/suggestions-panel';
 import { KeywordChart } from '@/components/keyword-chart';
+import { JobHighlighter } from '@/components/job-highlighter';
+import { ScoreHistory } from '@/components/score-history';
 import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { ExportButton } from '@/components/export-button';
@@ -27,6 +29,7 @@ export default function ResultPage() {
   const router = useRouter();
   const storeResult = useAtsStore((s) => s.result);
   const resumeText = useAtsStore((s) => s.resumeText);
+  const jobText = useAtsStore((s) => s.jobText);
   const paidTier = useAtsStore((s) => s.paidTier);
   const [unlockOpen, setUnlockOpen] = React.useState(false);
 
@@ -39,6 +42,20 @@ export default function ResultPage() {
   });
   const result = sharedResult ?? storeResult;
   const isShared = !!sharedResult;
+
+  // Record this analysis in the score history (client-side only, not for shared results).
+  React.useEffect(() => {
+    if (isShared || !storeResult) return;
+    // Dynamic import to avoid circular deps and keep the bundle lean.
+    import('@/hooks/use-score-history').then(({ addScoreEntry, deriveLabel }) => {
+      addScoreEntry({
+        score: storeResult.score,
+        presentCount: storeResult.present.length,
+        totalKeywords: storeResult.totalKeywords,
+        label: deriveLabel(jobText),
+      });
+    });
+  }, [storeResult, isShared, jobText]);
 
   // No result (direct visit / refresh) — show empty state.
   if (!result) {
@@ -219,6 +236,19 @@ export default function ResultPage() {
           />
         </div>
 
+        {/* Job description highlighter */}
+        {!isShared && jobText && (
+          <div className="mt-6">
+            <JobHighlighter
+              jobText={jobText}
+              present={present}
+              missing={missing}
+              paid={paid}
+              onUnlock={() => setUnlockOpen(true)}
+            />
+          </div>
+        )}
+
         {/* Density heatmap (paid) */}
         {!isShared && (
           <div className="mt-6">
@@ -228,6 +258,13 @@ export default function ResultPage() {
               paid={paid}
               onUnlock={() => setUnlockOpen(true)}
             />
+          </div>
+        )}
+
+        {/* Score history (client-side trend) */}
+        {!isShared && (
+          <div className="mt-6">
+            <ScoreHistory currentScore={score} />
           </div>
         )}
 

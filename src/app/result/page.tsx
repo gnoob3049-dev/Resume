@@ -15,6 +15,7 @@ import { SuggestionsPanel } from '@/components/suggestions-panel';
 import { KeywordChart } from '@/components/keyword-chart';
 import { JobHighlighter } from '@/components/job-highlighter';
 import { ScoreHistory } from '@/components/score-history';
+import { ResumeEditor } from '@/components/resume-editor';
 import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { ExportButton } from '@/components/export-button';
@@ -23,7 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useAtsStore, isPaid } from '@/lib/store';
-import { scoreBand, type ScoreResult } from '@/lib/keywords';
+import { scoreBand, analyze, type ScoreResult } from '@/lib/keywords';
 
 export default function ResultPage() {
   const router = useRouter();
@@ -31,7 +32,20 @@ export default function ResultPage() {
   const resumeText = useAtsStore((s) => s.resumeText);
   const jobText = useAtsStore((s) => s.jobText);
   const paidTier = useAtsStore((s) => s.paidTier);
+  const setInputs = useAtsStore((s) => s.setInputs);
+  const setResult = useAtsStore((s) => s.setResult);
   const [unlockOpen, setUnlockOpen] = React.useState(false);
+
+  // Re-analyze with edited resume text (from the resume editor).
+  const handleReanalyze = React.useCallback(
+    (newResumeText: string) => {
+      if (!jobText) return;
+      const newResult = analyze(newResumeText, jobText);
+      setInputs(newResumeText, jobText);
+      setResult(newResult);
+    },
+    [jobText, setInputs, setResult]
+  );
 
   const paid = isPaid(paidTier);
 
@@ -265,6 +279,18 @@ export default function ResultPage() {
         {!isShared && (
           <div className="mt-6">
             <ScoreHistory currentScore={score} />
+          </div>
+        )}
+
+        {/* Resume editor with live re-score */}
+        {!isShared && (
+          <div className="mt-6">
+            <ResumeEditor
+              resumeText={resumeText}
+              jobText={jobText}
+              currentScore={score}
+              onReanalyze={handleReanalyze}
+            />
           </div>
         )}
 

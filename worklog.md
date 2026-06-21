@@ -58,53 +58,50 @@ Supabase SQL migration + RLS policies are included in
 
 ## Round 4 — Job Highlighter, Score History, Live Preview (completed)
 
+### Completed
+- **Job Description Highlighter** — keywords highlighted in context (present=emerald/teal/amber, missing=red), expand/collapse, free/paid gating
+- **Score History Tracker** — localStorage-based, sparkline trend chart, trend indicator, history list with timestamps
+- **Live Score Preview** — real-time mini score on homepage as user types (debounced, no daily-limit impact)
+
+---
+
+## Round 5 — Resume Editor, Batch Comparison (completed)
+
 ### Current Goals
-1. Add job description keyword highlighter (show keywords in context)
-2. Add score history tracker (store recent analyses client-side, show trend)
-3. Add live score preview on homepage (real-time feedback as user types)
+1. Add resume editor with live re-score on result page
+2. Add batch job comparison page
+3. Add navigation for compare feature
 4. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Job Description Highlighter (`src/components/job-highlighter.tsx`) — new feature
-- **Keywords in context** — renders the job description with detected keywords highlighted directly in the text:
-  - Present (exact) → emerald background
-  - Present (synonym) → teal background
-  - Present (partial) → amber background
-  - Missing → red background
-- **Overlap resolution** — scans all keyword occurrences, sorts by position, removes overlapping spans (keeps the longest)
-- **Expand/collapse** — long job descriptions are truncated to ~280px height with a gradient fade; "Show full" / "Show less" toggle
-- **Free vs paid gating** — free users see only the top 5 missing keywords highlighted; the rest are hidden with an unlock CTA
-- **Summary line** — "16 found · 5 missing · 9 hidden highlighted above"
-- **Tooltip on hover** — each highlighted keyword shows its match status
+#### 1. Resume Editor with Live Re-score (`src/components/resume-editor.tsx`) — new feature
+- **Inline editing** — users can edit their resume directly on the result page in a textarea
+- **Live re-score** — debounced (400ms) client-side analysis shows the updated ATS score in real-time as the user types
+- **Score delta badge** — shows how much the score changed (+5, -3, etc.) with green/red coloring
+- **Live keyword count** — shows "X/Y keywords" updating in real-time
+- **Score band label** — "Getting There", "Needs Work", "Strong Match" updates live
+- **Apply / Cancel** — "Apply changes" commits the edited resume and re-runs the full analysis (updates the entire report); "Cancel" reverts to the original
+- **Tip card** — guides users to copy missing keywords from the panel above
+- **Empty state** — when not editing, shows a prompt with "Start editing" button
+- **Visual feedback** — editing mode adds a ring around the card and an "Editing" badge; toast confirms "Resume updated — report re-scored."
+- Integrated into the result page with a `handleReanalyze` callback that updates the Zustand store
 
-#### 2. Score History Tracker (`src/hooks/use-score-history.ts` + `src/components/score-history.tsx`) — new feature
-- **Client-side storage** — stores up to 10 recent analyses in localStorage (`ats-score-history` key); data never leaves the browser
-- **`useScoreHistory` hook** — subscribes to localStorage changes via storage events + a custom `ats-score-history-updated` event for same-tab updates
-- **`addScoreEntry()`** — called from the result page's useEffect; records score, present count, total keywords, timestamp, and a derived label (first meaningful line of the job description)
-- **ScoreHistory component** — displays:
-  - **Sparkline trend chart** — SVG line chart with gradient area fill, showing score over time
-  - **Trend indicator** — "Improving" / "Declining" / "Steady" (compares first-half avg vs second-half avg)
-  - **History list** — each entry shows score (color-coded), label, keyword count, and time ago ("2m ago", "1h ago", "3d ago")
-  - **LATEST badge** on the most recent entry
-  - **Clear button** to wipe history
-- **First-run experience** — shows "This is your first analysis. Run more to see your score trend over time." when only 1 entry exists
-
-#### 3. Live Score Preview (`src/components/live-score-preview.tsx`) — new feature
-- **Real-time mini score** — appears on the homepage analyze form when both textareas have enough text (30+ chars)
-- **Debounced analysis** — runs the full keyword analysis client-side after 300ms of inactivity (no server round-trip)
-- **Mini score ring** — small SVG circle showing the live score with color-coded fill (red/amber/emerald)
-- **Status label** — "Live preview · Getting there" with "16/30 keywords found · click Analyze for the full report"
-- **Animated entrance** — fade-in + slide-up animation when it appears
-- **No daily-limit impact** — the live preview does NOT count against the free daily limit; only clicking "Analyze My Resume" does
+#### 2. Batch Job Comparison (`src/app/compare/page.tsx`) — new feature
+- **Side-by-side comparison** — paste one resume + up to 5 job descriptions, get a ranked comparison
+- **Winner card** — highlights the best-matching job with a Trophy icon and "BEST MATCH" badge
+- **Sorted results** — all jobs sorted by score (highest first), each showing score, band label, keyword count, and a progress bar
+- **"View full report" button** — click any job card to open the full detailed analysis on `/result`
+- **Sample data** — "Load sample resume" and "Load 3 sample jobs" buttons for instant testing
+- **Add/remove jobs** — dynamic job cards with color-coded badges (emerald/teal/amber); minimum 2, maximum 5
+- **Responsive grid** — 1 column on mobile, 2 on tablet, 3 on desktop
+- **Header navigation** — "Compare jobs" link added to the site header with a Swords icon
 
 ### Verification Results (agent-browser, end-to-end)
-- Homepage renders correctly; live score preview appears when sample data is loaded — "Live preview · Getting there" with "16/30 keywords found"
-- Result page renders all new sections; no console/runtime errors
-- **Job highlighter verified** — "Job description — keywords in context" with "16 found · 5 missing · 9 hidden highlighted above"; "Show full" / "Show less" toggle works
-- **Score history verified** — first analysis shows "This is your first analysis. Run more to see your score trend over time." message
-- Mobile viewport tested (375×812) — responsive
-- Dark mode tested — correct color scheme
+- Homepage renders correctly; no console/runtime errors
+- **Resume editor verified** — opened editor, saw "Live score: 61/100", edited resume to add "performance" keyword, saw live score and keyword count update, clicked "Apply changes", got "Resume updated — report re-scored." toast, full report re-scored
+- **Compare page verified** — loaded sample resume + 3 sample jobs, clicked "Compare 3 jobs", got ranked results with "BEST MATCH: Frontend Engineer — score 48/100, 12 of 25 keywords found", all 3 cards with "View full report" buttons
+- Mobile viewport tested (375×812) — both result page and compare page responsive
 - `bun run lint` clean
 
 ---
@@ -119,12 +116,11 @@ Supabase SQL migration + RLS policies are included in
 - **Score history** — stored in localStorage per-device; not synced across devices (by design — privacy).
 
 ### Suggested next-phase work
-1. **Batch analysis** — upload multiple job descriptions and compare which one matches best
-2. **Accessibility deep-dive** — audit heatmap/chart/highlighter color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
-3. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
-4. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
-5. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
-6. **Resume editor with live re-score** — let users edit their resume on the result page and watch the score update in real-time
-7. **Keyword density over time** — track how the user's score changes as they edit their resume
-8. **Multi-language support** — add stop word lists and section detection for other languages
-9. **Browser extension** — Chrome extension that analyzes a job posting page directly
+1. **Accessibility deep-dive** — audit heatmap/chart/highlighter color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
+2. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+3. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
+4. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
+5. **Multi-language support** — add stop word lists and section detection for other languages
+6. **Browser extension** — Chrome extension that analyzes a job posting page directly
+7. **Resume template library** — pre-built resume templates optimized for different roles
+8. **Keyword density over time** — track how the user's score changes as they edit their resume (live trend in the editor)

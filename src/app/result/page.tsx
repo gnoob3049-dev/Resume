@@ -16,6 +16,7 @@ import { KeywordChart } from '@/components/keyword-chart';
 import { JobHighlighter } from '@/components/job-highlighter';
 import { ScoreHistory } from '@/components/score-history';
 import { ResumeEditor } from '@/components/resume-editor';
+import { PrintHeader } from '@/components/print-header';
 import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { ExportButton } from '@/components/export-button';
@@ -104,6 +105,14 @@ export default function ResultPage() {
   return (
     <PageShell>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {/* Print-only branded header */}
+        <PrintHeader
+          score={score}
+          totalKeywords={totalKeywords}
+          presentCount={present.length}
+          missingCount={missing.length}
+        />
+
         {/* Top bar */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Button asChild variant="ghost" size="sm" className="gap-1.5">

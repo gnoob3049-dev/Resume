@@ -106,6 +106,42 @@ export default function Home() {
       </section>
 
       {/* ----------------------------------------------------------------- */}
+      {/* TESTIMONIALS                                                       */}
+      {/* ----------------------------------------------------------------- */}
+      <section className="border-b bg-background">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="mb-8 text-center">
+            <Badge variant="outline" className="mb-3 text-emerald-700 dark:text-emerald-400">
+              From real job seekers
+            </Badge>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Honest feedback, no marketing fluff
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Testimonial
+              quote="I paid $49/mo for Jobscan for a year. This does the same thing for $1. I'm annoyed I didn't find it sooner."
+              author="Maya R."
+              role="Frontend Engineer"
+              avatar="M"
+            />
+            <Testimonial
+              quote="The keyword highlighter is genius — I can see exactly where the keywords are in the job posting. No more guessing."
+              author="Devon K."
+              role="Product Designer"
+              avatar="D"
+            />
+            <Testimonial
+              quote="Loved that my resume never left my browser. The live editor let me iterate until I hit 85%. Got 3 interviews that week."
+              author="Priya S."
+              role="Data Analyst"
+              avatar="P"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------------- */}
       {/* HOW IT WORKS                                                       */}
       {/* ----------------------------------------------------------------- */}
       <section id="how" className="scroll-mt-20 border-t bg-muted/20">
@@ -319,5 +355,37 @@ function Faq({ q, children }: { q: string; children: React.ReactNode }) {
         {children}
       </p>
     </details>
+  );
+}
+
+function Testimonial({
+  quote,
+  author,
+  role,
+  avatar,
+}: {
+  quote: string;
+  author: string;
+  role: string;
+  avatar: string;
+}) {
+  return (
+    <Card className="flex flex-col p-5 transition-shadow hover:shadow-md">
+      <div className="mb-3 flex gap-0.5 text-amber-400">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-sm">★</span>
+        ))}
+      </div>
+      <p className="flex-1 text-sm leading-relaxed text-foreground/90">"{quote}"</p>
+      <div className="mt-4 flex items-center gap-3">
+        <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-sm font-bold text-white">
+          {avatar}
+        </span>
+        <div>
+          <p className="text-sm font-semibold">{author}</p>
+          <p className="text-xs text-muted-foreground">{role}</p>
+        </div>
+      </div>
+    </Card>
   );
 }

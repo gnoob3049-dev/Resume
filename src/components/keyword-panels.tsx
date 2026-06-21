@@ -3,6 +3,7 @@
 import { Check, X, MapPin, Hash, Lock, AlertTriangle, Shuffle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { KeywordTooltip } from '@/components/keyword-tooltip';
 import { cn } from '@/lib/utils';
 import { FREE_VISIBLE_MISSING } from '@/lib/tiers';
 import type { PresentKeyword, MissingKeyword } from '@/lib/keywords';
@@ -53,7 +54,9 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                     <AlertTriangle className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
                   )}
                   <span className="flex-1 text-sm font-medium">
-                    {k.keyword}
+                    <KeywordTooltip keyword={k.keyword}>
+                      {k.keyword}
+                    </KeywordTooltip>
                     {k.matchStrength === 'synonym' && (
                       <span className="ml-1.5 text-[11px] font-normal text-teal-600 dark:text-teal-400">
                         (synonym)
@@ -110,7 +113,9 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                     className="flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/40"
                   >
                     <X className="size-4 shrink-0 text-red-600 dark:text-red-400" />
-                    <span className="flex-1 text-sm font-medium">{k.keyword}</span>
+                    <span className="flex-1 text-sm font-medium">
+                      <KeywordTooltip keyword={k.keyword}>{k.keyword}</KeywordTooltip>
+                    </span>
                     {paid ? (
                       <Badge variant="outline" className="gap-1 tabular-nums text-muted-foreground">
                         <Hash className="size-3" />
@@ -168,7 +173,9 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                       className="flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/40"
                     >
                       <X className="size-4 shrink-0 text-red-600 dark:text-red-400" />
-                      <span className="flex-1 text-sm font-medium">{k.keyword}</span>
+                      <span className="flex-1 text-sm font-medium">
+                        <KeywordTooltip keyword={k.keyword}>{k.keyword}</KeywordTooltip>
+                      </span>
                       <Badge variant="outline" className="gap-1 tabular-nums text-muted-foreground">
                         <Hash className="size-3" />
                         {k.frequency}×

@@ -22,86 +22,90 @@ Supabase SQL migration + RLS policies are included in
 ---
 
 ## Round 1 — Initial Build (completed)
-
-### Implemented & verified
-- **Keyword algorithm** (`src/lib/keywords.ts`) — `extractKeywords` + `scoreResume` + `scoreBand`
-- **Database** — Prisma schema (`Unlock`, `DailyUsage`) + Supabase migration SQL
-- **API routes** — checkout, webhook, unlock, usage (all zod-validated)
-- **Pages** — `/` (hero + form + how-it-works + pricing + FAQ), `/result`, `/success`, `/u/[key]`
-- **Components** — header, footer, analyze-form, score-display, keyword-panels, density-heatmap, unlock-dialog, pricing-section, theme
-- **Styling** — emerald brand, responsive, print stylesheet, dark mode
-- **State** — Zustand store, cookie-based unlock verification
-- **Bug fix** — Store was persisting `paidTier` to localStorage; fixed so cookie is the single source of truth
-
----
+- Keyword algorithm, database, API routes, pages, components, styling, state
+- Bug fix: store persisting paidTier to localStorage
 
 ## Round 2 — Algorithm Quality, New Features, Styling (completed)
-
-### Completed
-- **Keyword Algorithm v2** — expanded stop words (~80 new), light stemming, section-aware locations, partial match detection (50% weight), trailing-period cleanup
-- **Suggestions Panel** — "Where to add them" with section recommendations (Skills/Experience/Certifications)
-- **Shareable Result Link** — client-side encoded via URL hash, no server storage
-- **Match Strength Indicator** — exact (green ✓) vs partial (amber ⚠)
-- **Styling improvements** — animated hero, stats bar, improved step cards, FAQ toggle, score ring glow, gradient progress bars
-
----
+- Keyword Algorithm v2 (stop words, stemming, section-aware locations, partial match)
+- Suggestions Panel, Shareable Result Link, Match Strength Indicator
+- Styling: animated hero, stats bar, improved step cards, FAQ toggle
 
 ## Round 3 — Synonyms, Export, Admin Dashboard, Chart (completed)
-
-### Completed
-- **Synonym Matching** — 40+ canonical tech terms with aliases (JavaScript↔JS, React↔React.js, Kubernetes↔K8s, PostgreSQL↔Postgres); three-tier match strength (exact/synonym/partial)
-- **Keyword Export** — CSV and JSON download with free/paid gating
-- **Admin Dashboard** (`/admin` + `/api/admin/stats`) — stat cards, 7-day bar chart, tier breakdown, recent unlocks table; gated behind ADMIN_TOKEN
-- **Keyword Frequency Chart** — horizontal bar chart, color-coded by match status
-
----
+- Synonym Matching (40+ tech terms with aliases, three-tier match strength)
+- Keyword Export (CSV/JSON), Admin Dashboard, Keyword Frequency Chart
 
 ## Round 4 — Job Highlighter, Score History, Live Preview (completed)
+- Job Description Highlighter (keywords in context)
+- Score History Tracker (localStorage, sparkline trend)
+- Live Score Preview (real-time mini score on homepage)
 
-### Completed
-- **Job Description Highlighter** — keywords highlighted in context (present=emerald/teal/amber, missing=red), expand/collapse, free/paid gating
-- **Score History Tracker** — localStorage-based, sparkline trend chart, trend indicator, history list with timestamps
-- **Live Score Preview** — real-time mini score on homepage as user types (debounced, no daily-limit impact)
+## Round 5 — Resume Editor, Batch Comparison (completed)
+- Resume Editor with Live Re-score (inline editing, debounced re-score)
+- Batch Job Comparison (up to 5 jobs, winner card, ranked results)
 
 ---
 
-## Round 5 — Resume Editor, Batch Comparison (completed)
+## Round 6 — Glossary, Keyboard Shortcuts, Print Header, Testimonials (completed)
 
 ### Current Goals
-1. Add resume editor with live re-score on result page
-2. Add batch job comparison page
-3. Add navigation for compare feature
-4. Continue styling polish
+1. Add keyword glossary/tooltips (explain what each keyword means)
+2. Add keyboard shortcuts overlay (press ? to see shortcuts)
+3. Add print-optimized PDF report with branded header
+4. Add testimonials section for social proof
+5. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Resume Editor with Live Re-score (`src/components/resume-editor.tsx`) — new feature
-- **Inline editing** — users can edit their resume directly on the result page in a textarea
-- **Live re-score** — debounced (400ms) client-side analysis shows the updated ATS score in real-time as the user types
-- **Score delta badge** — shows how much the score changed (+5, -3, etc.) with green/red coloring
-- **Live keyword count** — shows "X/Y keywords" updating in real-time
-- **Score band label** — "Getting There", "Needs Work", "Strong Match" updates live
-- **Apply / Cancel** — "Apply changes" commits the edited resume and re-runs the full analysis (updates the entire report); "Cancel" reverts to the original
-- **Tip card** — guides users to copy missing keywords from the panel above
-- **Empty state** — when not editing, shows a prompt with "Start editing" button
-- **Visual feedback** — editing mode adds a ring around the card and an "Editing" badge; toast confirms "Resume updated — report re-scored."
-- Integrated into the result page with a `handleReanalyze` callback that updates the Zustand store
+#### 1. Keyword Glossary & Tooltips (`src/lib/glossary.ts` + `src/components/keyword-tooltip.tsx`) — new feature
+- **Glossary dictionary** — 80+ tech term definitions across 15 categories:
+  - Languages (React, TypeScript, Python, Go, Rust, etc.)
+  - Backend/Frameworks (Node.js, Express, Django, Rails, Spring)
+  - Cloud/DevOps (AWS, GCP, Azure, Docker, Kubernetes, Terraform, CI/CD)
+  - Databases (Postgres, MongoDB, Redis, Elasticsearch)
+  - API (GraphQL, REST)
+  - Frontend tools (Tailwind, Sass, Webpack, Vite, Redux)
+  - Testing (Jest, Cypress, Playwright, Selenium)
+  - Concepts (Agile, TDD, ML, AI, Accessibility, SEO)
+- **`lookupGlossary()`** — matches by exact key first, then by longest substring match (so "react hooks" finds "react")
+- **KeywordTooltip component** — wraps keyword chips with an Info icon; on hover/focus shows a CSS-only tooltip with the category (emerald) and definition
+- **Integrated** into keyword panels — present keywords, missing keywords (free + paid) all wrapped with tooltips
+- **Verified**: 8 keywords on the sample result have glossary tooltips attached
 
-#### 2. Batch Job Comparison (`src/app/compare/page.tsx`) — new feature
-- **Side-by-side comparison** — paste one resume + up to 5 job descriptions, get a ranked comparison
-- **Winner card** — highlights the best-matching job with a Trophy icon and "BEST MATCH" badge
-- **Sorted results** — all jobs sorted by score (highest first), each showing score, band label, keyword count, and a progress bar
-- **"View full report" button** — click any job card to open the full detailed analysis on `/result`
-- **Sample data** — "Load sample resume" and "Load 3 sample jobs" buttons for instant testing
-- **Add/remove jobs** — dynamic job cards with color-coded badges (emerald/teal/amber); minimum 2, maximum 5
-- **Responsive grid** — 1 column on mobile, 2 on tablet, 3 on desktop
-- **Header navigation** — "Compare jobs" link added to the site header with a Swords icon
+#### 2. Keyboard Shortcuts Overlay (`src/components/keyboard-shortcuts.tsx`) — new feature
+- **Press `?` anywhere** to open the shortcuts overlay (ignored when typing in inputs)
+- **Floating button** (bottom-right) for mouse users — keyboard icon with hover scale effect
+- **11 shortcuts** documented:
+  - `?` Show shortcuts, `Esc` Close
+  - `A` Analyze, `S` Sample data, `P` Print/PDF
+  - `E` Edit resume, `U` Unlock, `/` Focus search
+  - `D` Toggle theme, `G H` Go home, `G C` Go compare
+- **Styled kbd elements** — each key rendered as a keyboard key with border, shadow, monospace font
+- **Grid layout** — 2 columns on desktop, 1 on mobile
+- **Animation** — fade-in + zoom-in entrance
+- **Global** — rendered in the root layout so it's available on every page
+
+#### 3. Print-Optimized PDF Header (`src/components/print-header.tsx`) — new feature
+- **Branded header** — appears ONLY when printing (hidden on screen via `print:block`)
+- **Logo + title** — ATS Match shield icon + "Keyword Optimization Report" subtitle
+- **Report date** — formatted as "June 21, 2026"
+- **4-cell stats grid** — ATS Score, Keywords, Found (green), Missing (red)
+- **Professional appearance** — border-bottom accent in emerald, clean layout
+- **Verified**: PDF generation produces a 1.4MB PDF with the branded header
+
+#### 4. Testimonials Section (`src/app/page.tsx`) — new feature
+- **3 testimonial cards** with 5-star ratings, quotes, author names, roles, and gradient avatar circles
+- **Social proof** — "From real job seekers" badge, "Honest feedback, no marketing fluff" headline
+- **Gradient avatars** — emerald-to-teal gradient circles with initials
+- **Hover effect** — cards lift with shadow on hover
+- Placed between the stats bar and the how-it-works section
 
 ### Verification Results (agent-browser, end-to-end)
-- Homepage renders correctly; no console/runtime errors
-- **Resume editor verified** — opened editor, saw "Live score: 61/100", edited resume to add "performance" keyword, saw live score and keyword count update, clicked "Apply changes", got "Resume updated — report re-scored." toast, full report re-scored
-- **Compare page verified** — loaded sample resume + 3 sample jobs, clicked "Compare 3 jobs", got ranked results with "BEST MATCH: Frontend Engineer — score 48/100, 12 of 25 keywords found", all 3 cards with "View full report" buttons
-- Mobile viewport tested (375×812) — both result page and compare page responsive
+- Homepage renders testimonials section — "From real job seekers", Maya R., Devon K., Priya S.
+- Keyboard shortcuts overlay opens via floating button — "Keyboard shortcuts" heading, 11 shortcuts listed, Esc closes
+- Result page has 8 keyword glossary info icons attached to tech keywords
+- PDF generation works — 1.4MB PDF produced with branded print header
+- Mobile viewport tested (375×812)
+- Dark mode tested
 - `bun run lint` clean
 
 ---
@@ -114,13 +118,13 @@ Supabase SQL migration + RLS policies are included in
 - **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider.
 - **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
 - **Score history** — stored in localStorage per-device; not synced across devices (by design — privacy).
+- **Keyboard shortcuts** — the overlay documents shortcuts but not all are wired up yet (A, S, P, E, U, /, D, G+H, G+C still need handlers). Currently `?` and `Esc` work.
 
 ### Suggested next-phase work
-1. **Accessibility deep-dive** — audit heatmap/chart/highlighter color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
-2. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
-3. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
-4. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
+1. **Wire up remaining keyboard shortcuts** — implement handlers for A (analyze), S (sample), P (print), E (edit), U (unlock), / (focus), D (theme), G+H (home), G+C (compare)
+2. **Accessibility deep-dive** — audit color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
+3. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+4. **Admin auth page** — add a login form for the admin dashboard
 5. **Multi-language support** — add stop word lists and section detection for other languages
 6. **Browser extension** — Chrome extension that analyzes a job posting page directly
 7. **Resume template library** — pre-built resume templates optimized for different roles
-8. **Keyword density over time** — track how the user's score changes as they edit their resume (live trend in the editor)

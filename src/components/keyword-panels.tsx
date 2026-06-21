@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X, MapPin, Hash, Lock } from 'lucide-react';
+import { Check, X, MapPin, Hash, Lock, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -45,8 +45,19 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                   key={k.keyword}
                   className="group flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/40"
                 >
-                  <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span className="flex-1 text-sm font-medium">{k.keyword}</span>
+                  {k.matchStrength === 'exact' ? (
+                    <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <AlertTriangle className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
+                  )}
+                  <span className="flex-1 text-sm font-medium">
+                    {k.keyword}
+                    {k.matchStrength === 'partial' && (
+                      <span className="ml-1.5 text-[11px] font-normal text-amber-600 dark:text-amber-400">
+                        (partial match)
+                      </span>
+                    )}
+                  </span>
                   {paid && (
                     <Badge variant="outline" className="gap-1 tabular-nums text-muted-foreground">
                       <Hash className="size-3" />
@@ -86,7 +97,7 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
             <div className="space-y-1.5">
               {/* Visible (free) */}
               <ul className="space-y-1.5">
-                {visibleMissing.map((k) => (
+                {visibleMissing.map((k, i) => (
                   <li
                     key={k.keyword}
                     className="flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/40"
@@ -95,6 +106,11 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                     <span className="flex-1 text-sm font-medium">{k.keyword}</span>
                     {paid ? (
                       <Badge variant="outline" className="gap-1 tabular-nums text-muted-foreground">
+                        <Hash className="size-3" />
+                        {k.frequency}×
+                      </Badge>
+                    ) : i === 0 ? (
+                      <Badge variant="outline" className="gap-1 tabular-nums text-red-600 dark:text-red-400">
                         <Hash className="size-3" />
                         {k.frequency}×
                       </Badge>

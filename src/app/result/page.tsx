@@ -5,30 +5,40 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, Download, Lock, Sparkles, RefreshCw, ShieldCheck,
-  Printer, Eye, EyeOff,
+  Printer, Eye,
 } from 'lucide-react';
 import { PageShell } from '@/components/page-shell';
 import { ScoreDisplay } from '@/components/score-display';
 import { KeywordPanels } from '@/components/keyword-panels';
 import { DensityHeatmap } from '@/components/density-heatmap';
+import { SuggestionsPanel } from '@/components/suggestions-panel';
 import { UnlockDialog } from '@/components/unlock-dialog';
+import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useAtsStore, isPaid } from '@/lib/store';
-import { scoreBand } from '@/lib/keywords';
+import { scoreBand, type ScoreResult } from '@/lib/keywords';
 
 export default function ResultPage() {
   const router = useRouter();
-  const result = useAtsStore((s) => s.result);
+  const storeResult = useAtsStore((s) => s.result);
   const resumeText = useAtsStore((s) => s.resumeText);
   const paidTier = useAtsStore((s) => s.paidTier);
   const [unlockOpen, setUnlockOpen] = React.useState(false);
 
   const paid = isPaid(paidTier);
 
-  // No result (e.g. direct visit / refresh) — show a friendly empty state.
+  // Check for a shared result in the URL hash, or fall back to the store.
+  const [sharedResult] = React.useState<ScoreResult | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return decodeSharedResult(window.location.hash);
+  });
+  const result = sharedResult ?? storeResult;
+  const isShared = !!sharedResult;
+
+  // No result (direct visit / refresh) — show empty state.
   if (!result) {
     return (
       <PageShell>
@@ -51,8 +61,11 @@ export default function ResultPage() {
     );
   }
 
-  const { score, present, missing, totalKeywords } = result;
+  const { score, present, missing, suggestions, totalKeywords } = result;
   const band = scoreBand(score);
+
+  // Count partial matches for the summary.
+  const partialCount = present.filter((k) => k.matchStrength === 'partial').length;
 
   return (
     <PageShell>
@@ -65,6 +78,7 @@ export default function ResultPage() {
             </Link>
           </Button>
           <div className="flex items-center gap-2">
+            {!isShared && <ShareButton result={result} />}
             <Button
               variant="outline"
               size="sm"
@@ -72,7 +86,7 @@ export default function ResultPage() {
               onClick={() => window.print()}
             >
               <Download className="size-4" />
-              {paid ? 'Download PDF' : 'Download PDF'}
+              Download PDF
             </Button>
             {!paid && (
               <Button
@@ -86,6 +100,21 @@ export default function ResultPage() {
           </div>
         </div>
 
+        {/* Shared-result notice */}
+        {isShared && (
+          <Card className="mb-4 border-violet-200/60 bg-violet-50/40 dark:border-violet-900/50 dark:bg-violet-950/20">
+            <CardContent className="flex items-center gap-3 p-4">
+              <Share2Icon className="size-4 text-violet-600" />
+              <p className="text-sm text-violet-700 dark:text-violet-300">
+                You're viewing a shared result.{' '}
+                <Link href="/" className="font-medium underline underline-offset-2 hover:text-violet-900 dark:hover:text-violet-100">
+                  Run your own analysis →
+                </Link>
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Score card */}
         <Card className="overflow-hidden">
           <CardContent className="p-6 sm:p-8">
@@ -95,6 +124,11 @@ export default function ResultPage() {
                 <p className="text-sm text-muted-foreground">
                   Computed locally in your browser · {present.length} of{' '}
                   {totalKeywords} job keywords found
+                  {partialCount > 0 && (
+                    <span className="text-amber-600 dark:text-amber-400">
+                      {' '}({partialCount} partial match{partialCount > 1 ? 'es' : ''})
+                    </span>
+                  )}
                 </p>
               </div>
               {paid ? (
@@ -145,6 +179,17 @@ export default function ResultPage() {
           </CardContent>
         </Card>
 
+        {/* Suggestions panel */}
+        {suggestions.length > 0 && (
+          <div className="mt-6">
+            <SuggestionsPanel
+              suggestions={suggestions}
+              paid={paid}
+              onUnlock={() => setUnlockOpen(true)}
+            />
+          </div>
+        )}
+
         {/* Keyword panels */}
         <div className="mt-6">
           <KeywordPanels
@@ -156,14 +201,16 @@ export default function ResultPage() {
         </div>
 
         {/* Density heatmap (paid) */}
-        <div className="mt-6">
-          <DensityHeatmap
-            resumeText={resumeText}
-            present={present}
-            paid={paid}
-            onUnlock={() => setUnlockOpen(true)}
-          />
-        </div>
+        {!isShared && (
+          <div className="mt-6">
+            <DensityHeatmap
+              resumeText={resumeText}
+              present={present}
+              paid={paid}
+              onUnlock={() => setUnlockOpen(true)}
+            />
+          </div>
+        )}
 
         {/* Unlock CTA banner (free users) */}
         {!paid && (
@@ -179,7 +226,7 @@ export default function ResultPage() {
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Reveal all {missing.length} missing keywords with frequency,
-                    the density heatmap, and clean PDF export. No subscription.
+                    placement tips, the density heatmap, and clean PDF export. No subscription.
                   </p>
                 </div>
               </div>
@@ -201,14 +248,17 @@ export default function ResultPage() {
               <RefreshCw className="size-4" /> Analyze another resume
             </Link>
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => window.print()}
-          >
-            <Printer className="size-4" /> Print / Save as PDF
-          </Button>
+          <div className="flex items-center gap-2">
+            {!isShared && <ShareButton result={result} />}
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => window.print()}
+            >
+              <Printer className="size-4" /> Print / Save as PDF
+            </Button>
+          </div>
         </div>
 
         {/* Free-user watermark for PDF export */}
@@ -222,6 +272,26 @@ export default function ResultPage() {
 
       <UnlockDialog bare open={unlockOpen} onOpenChange={setUnlockOpen} />
     </PageShell>
+  );
+}
+
+function Share2Icon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+    </svg>
   );
 }
 

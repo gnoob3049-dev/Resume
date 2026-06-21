@@ -21,99 +21,97 @@ Supabase SQL migration + RLS policies are included in
 
 ---
 
-## Current Goals / Completed Work
+## Round 1 — Initial Build (completed)
 
 ### Implemented & verified
-- **Keyword algorithm** (`src/lib/keywords.ts`) — `extractKeywords` (tokenize →
-  stop-word filter → bigram/trigram phrase detection → frequency count →
-  dedupe phrases-over-tokens) + `scoreResume` (frequency-weighted coverage) +
-  `scoreBand`. Runs in ~50ms client-side. The resume/job text never leaves the
-  browser.
-- **Database** — Prisma schema (`Unlock`, `DailyUsage`) pushed to SQLite;
-  `db:push` green. Supabase migration SQL with RLS included for production.
-- **API routes** (all zod-validated, JSON error envelopes):
-  - `POST /api/checkout` — Stripe Checkout ($1/$5/$10); demo-mode fallback
-    creates the unlock directly and returns `/success?key=…&demo=1`.
-  - `POST /api/webhook/stripe` — signature verification, `checkout.session.completed`
-    → insert unlock → Resend email. Correct for live; inert in demo.
-  - `GET /api/unlock/[key]` — `{ valid, tier }` verification.
-  - `POST /api/usage` — daily free-tier counter (1/day); paid users bypass.
-- **Pages** (all use `PageShell` = sticky header + flex-1 main + sticky footer):
-  - `/` — hero ("See which keywords your resume is missing. $1 lifetime."),
-    dual textareas + PDF upload + sample-data, How-it-works (3 steps),
-    Why-$1 competitor comparison table + 3 tier cards, FAQ.
-  - `/result` — circular ATS score with color band (red/amber/emerald),
-    present-keyword panel (with line location + frequency), missing-keyword
-    panel (top 5 free, rest blurred behind Unlock CTA), density heatmap (paid),
-    insights, print/PDF button, watermark for free PDFs.
-  - `/success` — "Check your email" + demo shortcut button.
-  - `/u/[key]` — verifies key, sets 30-day cookie, redirects home; invalid-key
-    state handled.
-- **Components** — site-header (sticky, paid badge), site-footer (sticky,
-  disclaimer), analyze-form, pdf-uploader (pdf.js via Web Worker, CDN-matched
-  worker), score-display, keyword-panels, density-heatmap, unlock-dialog (tier
-  picker + email → checkout), pricing-section, theme-provider + theme-toggle.
-- **Styling** — emerald brand accent (no blue/indigo), responsive mobile-first,
-  custom scrollbars, print stylesheet (clean PDF export), dark mode via
-  next-themes.
-- **State** — Zustand store (in-memory result/resume/job text for privacy; only
-  `anonCookie` persisted to localStorage). Unlock tier reconciled from cookie on
-  every load (single source of truth).
+- **Keyword algorithm** (`src/lib/keywords.ts`) — `extractKeywords` + `scoreResume` + `scoreBand`
+- **Database** — Prisma schema (`Unlock`, `DailyUsage`) + Supabase migration SQL
+- **API routes** — checkout, webhook, unlock, usage (all zod-validated)
+- **Pages** — `/` (hero + form + how-it-works + pricing + FAQ), `/result`, `/success`, `/u/[key]`
+- **Components** — header, footer, analyze-form, score-display, keyword-panels, density-heatmap, unlock-dialog, pricing-section, theme
+- **Styling** — emerald brand, responsive, print stylesheet, dark mode
+- **State** — Zustand store, cookie-based unlock verification
+- **Bug fix** — Store was persisting `paidTier` to localStorage; fixed so cookie is the single source of truth
 
-### Verification (agent-browser, end-to-end)
-- Homepage renders all sections; no console/runtime errors.
-- Sample-data → Analyze → `/result` with score 59/100 ("Getting There"),
-  15/30 keywords, present keywords with line locations, "5 of 15 missing shown"
-  (free gating).
-- Unlock dialog → demo checkout → `/success?demo=1` → click unlock link →
-  `/u/[key]` verifies → `ats_unlock_key` cookie set → redirect home; header
-  shows "Lifetime unlocked" badge.
-- Paid re-analysis: all 15 missing keywords visible with frequency counts,
-  density heatmap visible.
-- Free-tier blocking: cleared cookie/storage, 1st analysis OK, 2nd analysis
-  blocked with toast "You've used your free analysis today…" + auto-opened
-  unlock dialog.
-- Invalid unlock key → correct error page.
-- `bun run lint` clean.
+---
+
+## Round 2 — Algorithm Quality, New Features, Styling (completed)
+
+### Current Goals
+1. Improve keyword algorithm quality (stop words, stemming, artifacts, section-aware locations)
+2. Add keyword suggestions panel ("where to add it" hints)
+3. Add shareable result link (client-side encoded via URL hash)
+4. Add match strength indicator (exact vs partial match)
+5. Improve styling with animations, micro-interactions, visual polish
+6. Accessibility improvements
+
+### Completed Modifications
+
+#### 1. Keyword Algorithm v2 (`src/lib/keywords.ts`) — major upgrade
+- **Expanded stop words** — added ~80 new entries: `own`, `based`, `familiarity`, `familiar`, `comfortable`, `understanding`, `knowledge`, `proficient`, `demonstrated`, `proven`, `hands`, `minimum`, `desired`, `ideal`, `willingness`, `passion`, `collaborative`, `crossfunctional`, `fastpaced`, `dynamic`, `agile`, `mentorship`, `oversight`, `coordination`, `contribute`, `maintain`, `improve`, `implement`, `establish`, `drive`, `ownership`, `initiative`, `impact`, `deliverables`, `stakeholder`, `multiple`, `various`, `several`, `additional`, `regarding`, `related`, `relevant`, `appropriate`, `necessary`, `essential`, `important`, `significant`, `critical`, `key`, `primary`, `core`, `fundamental`, `basic`, `advanced`, `intermediate`, `entry`, `level`, `senior`, `junior`, `mid`, `fulltime`, `parttime`, `remote`, `hybrid`, `onsite`, `location`, `salary`, `compensation`, `benefits`, `description`, `summary`, `overview`, `duties`, `task`, `perform`, etc.
+- **Light stemming** — suffix-stripping stemmer that groups morphological variants (e.g., `engineer`/`engineering`, `develop`/`developed`, `automate`/`automating`). Partial matches are detected when a resume word shares the same stem as a job keyword.
+- **Trailing-period artifact cleanup** — tokens like `dashboard.` are now cleaned to `dashboard` before processing.
+- **Section-aware locations** — `detectSections()` parses the resume into named sections (Summary, Experience, Education, Skills, Certifications, Projects, Awards, Publications, Volunteer, Languages, Interests, References) using well-known header patterns. Keywords are now reported with section context: "Skills · Line 20" instead of just "Line 20".
+- **Partial match detection** — when an exact match isn't found but a stemmed variant exists (e.g., job says "engineering" and resume says "engineer"), the keyword is reported as present with `matchStrength: 'partial'` and a 50% weight contribution to the score.
+- **Keyword suggestions** — `suggestSection()` classifies missing keywords as technical (→ Skills), process (→ Experience), or certification (→ Certifications) and provides a one-line "where to add it" hint.
+
+#### 2. New Feature: Suggestions Panel (`src/components/suggestions-panel.tsx`)
+- Shows the top 5 missing keywords with priority ranking (red for #1, amber for others)
+- Each suggestion shows: keyword, frequency in job, arrow → suggested section (color-coded badge)
+- Paid users see the full reasoning; free users see "Unlock to see placement tips"
+- Section badges are color-coded: Skills=emerald, Certifications=violet, Experience=amber
+
+#### 3. New Feature: Shareable Result Link (`src/components/share-button.tsx`)
+- "Share result" button on the result page encodes the analysis result into a base64 URL hash
+- The URL hash contains: score, present keywords (with locations + match strength), missing keywords (with frequencies), total keywords
+- On `/result#r=...`, the page decodes the shared result and displays it in read-only mode
+- A shared-result notice banner appears with a link to "Run your own analysis"
+- No server storage — the entire result lives in the URL
+
+#### 4. New Feature: Match Strength Indicator
+- Present keywords now show either a green checkmark (exact) or an amber warning icon (partial)
+- Partial matches are labeled "(partial match)" in the keyword list
+- The result page header shows partial match count: "16 of 30 keywords found (1 partial match)"
+- Partial matches contribute 50% weight to the ATS score
+
+#### 5. Styling Improvements
+- **Homepage hero animations** — `animate-in` with `fade-in`, `slide-in-from-bottom`, staggered delays for badge → headline → subheadline → trust signals → form
+- **Animated background** — pulsing emerald/teal blobs with `animate-pulse` and custom durations
+- **Stats bar** — new emerald-colored full-width section showing "100% Client-side analysis · ~50ms Average analysis time · 0 bytes Sent to servers"
+- **Step cards** — each step has a distinct accent color (emerald, teal, cyan), hover lift effect (`hover:-translate-y-0.5 hover:shadow-lg`), icon scale on hover
+- **FAQ section** — section badge label, circular +/- toggle button with color transition on open
+- **Analyze form** — FileText/Briefcase icons in labels, border color changes when text is entered, disabled button styling when form is empty
+- **Score display** — ring glow effect with CSS drop-shadow, gradient progress bars, quick interpretation emoji (🔴🟡🟢), stat cards with hover effect
+- **Keyword panels** — first missing keyword shows frequency for free users (highest-impact keyword), partial match amber icon
+- **Result page** — shared-result notice card, share button in action bar
+
+### Verification Results (agent-browser, end-to-end)
+- Homepage renders all new sections (stats bar, animated hero, improved step cards, FAQ); no console/runtime errors
+- Sample-data → Analyze → `/result` with score **61/100** (up from 59 due to partial match detection), **16/30** keywords found (up from 15)
+- Section-aware locations working: "Skills · Line 20", "Experience · Line 9", "Summary · Line 5"
+- Suggestions panel shows top 5 missing keywords with section recommendations (Skills/Experience)
+- Share button works — copies link to clipboard
+- Demo checkout flow still works end-to-end
+- Paid features: all keywords visible, heatmap visible, suggestions show full reasoning
+- Mobile viewport tested (375×812) — responsive layout works
+- Dark mode tested — correct color scheme
+- `bun run lint` clean
 
 ---
 
 ## Unresolved Issues / Risks / Next-Phase Priorities
 
 ### Known limitations (by design / sandbox)
-- **Demo mode** — no real Stripe/Resend keys. The webhook route is correct but
-  untestable here. On deployment, set the 8 env vars in `.env.local` (see
-  `.env.local.example`) and create the 3 Stripe prices.
-- **Supabase vs SQLite** — code uses Prisma; switching to Supabase means
-  changing the datasource provider + running the included SQL migration. The
-  `@supabase/supabase-js` client is NOT wired (would be a small swap in
-  `unlock.ts` / `usage.ts` if desired).
-- **PDF worker** — loaded from cdnjs CDN matched to the installed pdfjs-dist
-  version. For offline/air-gapped deploys, switch to a self-hosted worker via
-  `new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)`.
+- **Demo mode** — no real Stripe/Resend keys. The webhook route is correct but untestable here.
+- **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider + running the included SQL migration.
+- **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
 
-### Bugs found & fixed during verification
-- Store was persisting `paidTier` to localStorage, which went stale when the
-  unlock cookie expired/cleared — the client kept treating the user as paid.
-  Fixed: `partialize` now only persists `anonCookie`; the unlock verifier
-  reconciles `paidTier` from the cookie on every load (single source of truth).
-
-### Suggested next-phase work (for the recurring cron)
-1. **Keyword quality** — expand the stop-word list (e.g. `own`, `based`,
-   `familiarity`, `dashboard.` trailing-period artifacts) and add light
-   stemming so `engineer`/`engineering` merge. Consider ignoring tokens that are
-   pure numbers or single chars.
-2. **Section-aware locations** — detect resume sections (Experience, Skills,
-   Education) and report "Skills · Line 20" instead of just "Line 20".
-3. **Suggestions panel** — for the top 3 missing keywords, show a one-line
-   "where to add it" hint (e.g. "Add to your Skills section").
-4. **Shareable read-only result link** — optional, encoded fully client-side
-   (no server storage) via URL hash so users can share a result without leaking
-   text.
-5. **Usage dashboard** — small admin route (service-role) showing unlock +
-   usage counts for the operator.
-6. **Accessibility pass** — audit color contrast on the heatmap tiles, add
-   `aria-live` to the toast on block, ensure the score ring has a text
-   alternative.
-7. **Live Stripe smoke test** — once keys exist, test a real $1 checkout +
-   webhook end-to-end.
+### Suggested next-phase work
+1. **Usage dashboard** — small admin route (service-role) showing unlock + usage counts
+2. **Keyword import/export** — allow users to export keyword list as CSV/JSON
+3. **Side-by-side diff** — show the job description with keywords highlighted in context
+4. **Resume scoring trends** — if user analyzes multiple times, show a trend line of score changes
+5. **Keyword synonyms** — detect common synonyms (e.g., "React.js" = "React", "JS" = "JavaScript")
+6. **Batch analysis** — upload multiple job descriptions and compare which one matches best
+7. **Accessibility deep-dive** — audit heatmap color contrast, add aria-live to toast, ensure screen reader navigation for the score ring
+8. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end

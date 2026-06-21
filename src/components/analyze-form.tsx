@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, Loader2, ArrowRight, Lock, Wand2 } from 'lucide-react';
+import { Sparkles, Loader2, ArrowRight, Lock, Wand2, FileText, Briefcase } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,7 @@ import { analyze } from '@/lib/keywords';
 import { useAtsStore } from '@/lib/store';
 import { readUnlockKey } from '@/hooks/use-unlock';
 import { SAMPLE_RESUME, SAMPLE_JOB } from '@/lib/sample-data';
+import { cn } from '@/lib/utils';
 
 interface Props {
   onBlocked?: () => void;
@@ -31,6 +32,7 @@ export function AnalyzeForm({ onBlocked }: Props) {
 
   const resumeWords = resume.trim() ? resume.trim().split(/\s+/).length : 0;
   const jobWords = job.trim() ? job.trim().split(/\s+/).length : 0;
+  const bothFilled = resume.trim().length > 30 && job.trim().length > 30;
 
   function loadSample() {
     setResume(SAMPLE_RESUME);
@@ -97,9 +99,14 @@ export function AnalyzeForm({ onBlocked }: Props) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {/* Resume */}
-      <div className="flex flex-col rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+      <div className={cn(
+        'flex flex-col rounded-2xl border bg-card p-4 shadow-sm transition-all duration-300 sm:p-5',
+        'hover:shadow-md hover:border-emerald-200/60 dark:hover:border-emerald-900/50',
+        resume && 'border-emerald-200/60 dark:border-emerald-900/50'
+      )}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor="resume" className="text-sm font-semibold">
+          <Label htmlFor="resume" className="flex items-center gap-2 text-sm font-semibold">
+            <FileText className="size-4 text-emerald-600" />
             Your resume
           </Label>
           <div className="flex items-center gap-2">
@@ -114,12 +121,14 @@ export function AnalyzeForm({ onBlocked }: Props) {
           value={resume}
           onChange={(e) => setResume(e.target.value)}
           placeholder="Paste your resume text here, or upload a PDF above…"
-          className="min-h-[260px] flex-1 resize-y font-mono text-[13px] leading-relaxed"
+          className="min-h-[260px] flex-1 resize-y font-mono text-[13px] leading-relaxed placeholder:text-muted-foreground/50"
           disabled={loading}
           spellCheck={false}
         />
         <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{resumeWords} words</span>
+          <span className={cn(resumeWords > 0 && 'text-emerald-600 dark:text-emerald-400')}>
+            {resumeWords} words
+          </span>
           <button
             type="button"
             onClick={() => setResume('')}
@@ -132,13 +141,18 @@ export function AnalyzeForm({ onBlocked }: Props) {
       </div>
 
       {/* Job description */}
-      <div className="flex flex-col rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+      <div className={cn(
+        'flex flex-col rounded-2xl border bg-card p-4 shadow-sm transition-all duration-300 sm:p-5',
+        'hover:shadow-md hover:border-teal-200/60 dark:hover:border-teal-900/50',
+        job && 'border-teal-200/60 dark:border-teal-900/50'
+      )}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor="job" className="text-sm font-semibold">
+          <Label htmlFor="job" className="flex items-center gap-2 text-sm font-semibold">
+            <Briefcase className="size-4 text-teal-600" />
             Job description
           </Label>
           <Badge variant="outline" className="gap-1 text-emerald-700 dark:text-emerald-400">
-            <Lock className="size-3" /> stays in your browser
+            <Lock className="size-3" /> stays in browser
           </Badge>
         </div>
         <Textarea
@@ -146,12 +160,14 @@ export function AnalyzeForm({ onBlocked }: Props) {
           value={job}
           onChange={(e) => setJob(e.target.value)}
           placeholder="Paste the full job description here…"
-          className="min-h-[260px] flex-1 resize-y font-mono text-[13px] leading-relaxed"
+          className="min-h-[260px] flex-1 resize-y font-mono text-[13px] leading-relaxed placeholder:text-muted-foreground/50"
           disabled={loading}
           spellCheck={false}
         />
         <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-          <span>{jobWords} words</span>
+          <span className={cn(jobWords > 0 && 'text-teal-600 dark:text-teal-400')}>
+            {jobWords} words
+          </span>
           <button
             type="button"
             onClick={() => setJob('')}
@@ -168,7 +184,7 @@ export function AnalyzeForm({ onBlocked }: Props) {
         <button
           type="button"
           onClick={loadSample}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-emerald-600"
           disabled={loading}
         >
           <Wand2 className="size-4" />
@@ -186,8 +202,13 @@ export function AnalyzeForm({ onBlocked }: Props) {
             type="button"
             size="lg"
             onClick={handleAnalyze}
-            disabled={loading}
-            className="gap-2 bg-emerald-600 text-white shadow-md hover:bg-emerald-700 sm:min-w-[220px]"
+            disabled={loading || !bothFilled}
+            className={cn(
+              'gap-2 shadow-lg transition-all duration-300 sm:min-w-[220px]',
+              bothFilled
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-xl hover:shadow-emerald-600/20'
+                : 'bg-emerald-600/60 text-white/80'
+            )}
           >
             {loading ? (
               <>

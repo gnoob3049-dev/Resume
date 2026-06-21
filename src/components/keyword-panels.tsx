@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X, MapPin, Hash, Lock, AlertTriangle } from 'lucide-react';
+import { Check, X, MapPin, Hash, Lock, AlertTriangle, Shuffle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -47,11 +47,18 @@ export function KeywordPanels({ present, missing, paid, onUnlock }: Props) {
                 >
                   {k.matchStrength === 'exact' ? (
                     <Check className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  ) : k.matchStrength === 'synonym' ? (
+                    <Shuffle className="size-4 shrink-0 text-teal-500 dark:text-teal-400" />
                   ) : (
                     <AlertTriangle className="size-4 shrink-0 text-amber-500 dark:text-amber-400" />
                   )}
                   <span className="flex-1 text-sm font-medium">
                     {k.keyword}
+                    {k.matchStrength === 'synonym' && (
+                      <span className="ml-1.5 text-[11px] font-normal text-teal-600 dark:text-teal-400">
+                        (synonym)
+                      </span>
+                    )}
                     {k.matchStrength === 'partial' && (
                       <span className="ml-1.5 text-[11px] font-normal text-amber-600 dark:text-amber-400">
                         (partial match)

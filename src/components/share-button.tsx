@@ -84,7 +84,7 @@ export function decodeSharedResult(hash: string): ScoreResult | null {
           location,
           line: 0,
           section: null,
-          matchStrength: matchStrength as 'exact' | 'partial',
+          matchStrength: matchStrength as 'exact' | 'synonym' | 'partial',
         })
       ),
       missing: payload.m.map(([keyword, frequency]: [string, number]) => ({ keyword, frequency })),

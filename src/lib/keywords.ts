@@ -94,6 +94,106 @@ const STOP_WORDS = new Set<string>([
 ]);
 
 // ---------------------------------------------------------------------------
+// SYNONYMS — common alternate spellings / abbreviations for tech terms.
+// When the job posting uses one form and the resume uses another, we treat it
+// as a "synonym match" (counts as present, 75% weight — between exact and
+// partial). The canonical form is the key; the array lists all known aliases.
+// ---------------------------------------------------------------------------
+const SYNONYMS: Record<string, string[]> = {
+  // Languages & runtimes
+  javascript: ['js', 'es6', 'ecmascript', 'node.js', 'nodejs', 'node'],
+  typescript: ['ts'],
+  python: ['py', 'python3'],
+  'c++': ['cpp', 'cxx'],
+  'c#': ['csharp', 'c sharp'],
+  golang: ['go'],
+  'objective-c': ['objectivec', 'obj-c', 'objc'],
+  // Frameworks & libraries
+  react: ['react.js', 'reactjs', 'react js'],
+  'next.js': ['nextjs', 'next js', 'next'],
+  'vue.js': ['vuejs', 'vue js', 'vue'],
+  'nuxt.js': ['nuxtjs', 'nuxt'],
+  angular: ['angularjs', 'angular.js', 'ng'],
+  svelte: ['sveltekit'],
+  'react native': ['reactnative', 'react-native'],
+  'express.js': ['expressjs', 'express'],
+  'node.js': ['nodejs', 'node'],
+  // Cloud & DevOps
+  aws: ['amazon web services'],
+  gcp: ['google cloud', 'google cloud platform'],
+  azure: ['microsoft azure'],
+  kubernetes: ['k8s'],
+  docker: ['containers', 'containerization'],
+  'ci/cd': ['cicd', 'ci cd', 'continuous integration', 'continuous deployment'],
+  terraform: ['tf', 'infrastructure as code', 'iac'],
+  // Databases
+  postgresql: ['postgres', 'psql'],
+  mongodb: ['mongo'],
+  redis: ['elasticache'],
+  mysql: ['maria', 'mariadb'],
+  // Tools & testing
+  git: ['github', 'gitlab', 'bitbucket'],
+  'jest': ['jestjs'],
+  'cypress': ['cypress.io'],
+  'playwright': ['playwright test'],
+  'webpack': ['bundler'],
+  'vite': ['esbuild'],
+  // Concepts
+  rest: ['restful', 'rest api', 'rest apis'],
+  graphql: ['gql'],
+  'machine learning': ['ml'],
+  'artificial intelligence': ['ai'],
+  'continuous integration': ['ci'],
+  'continuous deployment': ['cd'],
+  'user experience': ['ux'],
+  'user interface': ['ui'],
+  'minimum viable product': ['mvp'],
+  'object oriented': ['oop', 'object-oriented'],
+};
+
+/** Build a reverse lookup: alias → canonical form. */
+const ALIAS_TO_CANONICAL: Map<string, string> = new Map();
+for (const [canonical, aliases] of Object.entries(SYNONYMS)) {
+  for (const alias of aliases) {
+    ALIAS_TO_CANONICAL.set(alias.toLowerCase(), canonical.toLowerCase());
+  }
+  // The canonical form also maps to itself.
+  ALIAS_TO_CANONICAL.set(canonical.toLowerCase(), canonical.toLowerCase());
+}
+
+/** Find a synonym match in a block of text. Returns the matched line index or -1. */
+function findSynonymMatch(
+  needle: string,
+  lines: string[],
+  resumeLower: string
+): { lineIdx: number; matchedAlias: string } | null {
+  const needleLower = needle.toLowerCase();
+  const canonical = ALIAS_TO_CANONICAL.get(needleLower);
+  if (!canonical) return null;
+
+  // Gather all aliases for this canonical form.
+  const aliases = SYNONYMS[Object.keys(SYNONYMS).find((k) => k.toLowerCase() === canonical) || ''] || [];
+  const allForms = [canonical, ...aliases.map((a) => a.toLowerCase())];
+
+  // Word-boundary check so "js" doesn't match inside "json".
+  for (const form of allForms) {
+    // Use a regex with word boundaries for short forms; plain includes for long.
+    const isShort = form.length <= 3;
+    if (isShort) {
+      const re = new RegExp(`\\b${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+      const lineIdx = lines.findIndex((l) => re.test(l));
+      if (lineIdx >= 0) return { lineIdx, matchedAlias: form };
+    } else {
+      if (resumeLower.includes(form)) {
+        const lineIdx = lines.findIndex((l) => l.toLowerCase().includes(form));
+        if (lineIdx >= 0) return { lineIdx, matchedAlias: form };
+      }
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
 // LIGHT STEMMING — group common morphological variants.
 // When two tokens share a stem, the shorter form wins (e.g. "engineer" over
 // "engineering"). This makes the algorithm treat "engineer" and "engineering"
@@ -214,7 +314,7 @@ export interface Keyword {
   frequency: number;
 }
 
-export type MatchStrength = 'exact' | 'partial';
+export type MatchStrength = 'exact' | 'synonym' | 'partial';
 
 export interface PresentKeyword extends Keyword {
   location: string;
@@ -361,7 +461,7 @@ export function scoreResume(
 
   for (const { keyword, frequency } of jobKeywords) {
     const needle = keyword.toLowerCase();
-    // Exact match: the keyword appears verbatim in the resume.
+    // 1) Exact match: the keyword appears verbatim in the resume.
     const exactMatch = resumeLower.includes(needle);
 
     if (exactMatch) {
@@ -376,31 +476,48 @@ export function scoreResume(
         section,
         matchStrength: 'exact',
       });
-    } else {
-      // Partial match: the stem of the keyword appears (e.g. "engineering"
-      // in the job while "engineer" is in the resume).
-      const keywordStem = stem(needle);
-      const partialLineIdx = lines.findIndex((l) => {
-        const lineLower = l.toLowerCase();
-        // Check if any word in the line shares the same stem.
-        const lineTokens = lineLower.split(/\s+/);
-        return lineTokens.some((t) => stem(t.replace(/\.+$/, '')) === keywordStem);
-      });
+      continue;
+    }
 
-      if (partialLineIdx >= 0 && keywordStem.length >= 4) {
-        const lineNum = partialLineIdx + 1;
-        const section = findSection(sections, lineNum);
-        present.push({
-          keyword,
-          frequency,
-          line: lineNum,
-          location: section ? `${section} · Line ${lineNum}` : `Line ${lineNum}`,
-          section,
-          matchStrength: 'partial',
-        });
-      } else {
-        missing.push({ keyword, frequency });
-      }
+    // 2) Synonym match: a known alias of the keyword appears (e.g. job says
+    //    "JavaScript" and resume says "JS"). Counts at 75% weight.
+    const synMatch = findSynonymMatch(needle, lines, resumeLower);
+    if (synMatch) {
+      const lineNum = synMatch.lineIdx + 1;
+      const section = findSection(sections, lineNum);
+      present.push({
+        keyword,
+        frequency,
+        line: lineNum,
+        location: section ? `${section} · Line ${lineNum}` : `Line ${lineNum}`,
+        section,
+        matchStrength: 'synonym',
+      });
+      continue;
+    }
+
+    // 3) Partial match: the stem of the keyword appears (e.g. "engineering"
+    //    in the job while "engineer" is in the resume). 50% weight.
+    const keywordStem = stem(needle);
+    const partialLineIdx = lines.findIndex((l) => {
+      const lineLower = l.toLowerCase();
+      const lineTokens = lineLower.split(/\s+/);
+      return lineTokens.some((t) => stem(t.replace(/\.+$/, '')) === keywordStem);
+    });
+
+    if (partialLineIdx >= 0 && keywordStem.length >= 4) {
+      const lineNum = partialLineIdx + 1;
+      const section = findSection(sections, lineNum);
+      present.push({
+        keyword,
+        frequency,
+        line: lineNum,
+        location: section ? `${section} · Line ${lineNum}` : `Line ${lineNum}`,
+        section,
+        matchStrength: 'partial',
+      });
+    } else {
+      missing.push({ keyword, frequency });
     }
   }
 
@@ -414,10 +531,15 @@ export function scoreResume(
     });
 
   // ATS score = matched weight / total weight.
-  // Partial matches count at 50% weight (they're close but not exact).
+  // Weight tiers: exact = 1.0, synonym = 0.75, partial = 0.5.
+  const WEIGHT: Record<MatchStrength, number> = {
+    exact: 1,
+    synonym: 0.75,
+    partial: 0.5,
+  };
   const totalWeight = jobKeywords.reduce((sum, k) => sum + k.frequency, 0) || 1;
   const matchedWeight = present.reduce(
-    (sum, k) => sum + k.frequency * (k.matchStrength === 'partial' ? 0.5 : 1),
+    (sum, k) => sum + k.frequency * WEIGHT[k.matchStrength],
     0
   );
   const score = Math.round((matchedWeight / totalWeight) * 100);

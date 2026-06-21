@@ -37,64 +37,77 @@ Supabase SQL migration + RLS policies are included in
 
 ## Round 2 — Algorithm Quality, New Features, Styling (completed)
 
+### Completed
+- **Keyword Algorithm v2** — expanded stop words (~80 new), light stemming, section-aware locations, partial match detection (50% weight), trailing-period cleanup
+- **Suggestions Panel** — "Where to add them" with section recommendations (Skills/Experience/Certifications)
+- **Shareable Result Link** — client-side encoded via URL hash, no server storage
+- **Match Strength Indicator** — exact (green ✓) vs partial (amber ⚠)
+- **Styling improvements** — animated hero, stats bar, improved step cards, FAQ toggle, score ring glow, gradient progress bars
+
+---
+
+## Round 3 — Synonyms, Export, Admin Dashboard, Chart (completed)
+
 ### Current Goals
-1. Improve keyword algorithm quality (stop words, stemming, artifacts, section-aware locations)
-2. Add keyword suggestions panel ("where to add it" hints)
-3. Add shareable result link (client-side encoded via URL hash)
-4. Add match strength indicator (exact vs partial match)
-5. Improve styling with animations, micro-interactions, visual polish
-6. Accessibility improvements
+1. Add keyword synonyms dictionary (React.js=React, JS=JavaScript, K8s=Kubernetes)
+2. Add keyword export (CSV/JSON download)
+3. Add admin usage dashboard
+4. Add keyword frequency chart visualization
+5. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Keyword Algorithm v2 (`src/lib/keywords.ts`) — major upgrade
-- **Expanded stop words** — added ~80 new entries: `own`, `based`, `familiarity`, `familiar`, `comfortable`, `understanding`, `knowledge`, `proficient`, `demonstrated`, `proven`, `hands`, `minimum`, `desired`, `ideal`, `willingness`, `passion`, `collaborative`, `crossfunctional`, `fastpaced`, `dynamic`, `agile`, `mentorship`, `oversight`, `coordination`, `contribute`, `maintain`, `improve`, `implement`, `establish`, `drive`, `ownership`, `initiative`, `impact`, `deliverables`, `stakeholder`, `multiple`, `various`, `several`, `additional`, `regarding`, `related`, `relevant`, `appropriate`, `necessary`, `essential`, `important`, `significant`, `critical`, `key`, `primary`, `core`, `fundamental`, `basic`, `advanced`, `intermediate`, `entry`, `level`, `senior`, `junior`, `mid`, `fulltime`, `parttime`, `remote`, `hybrid`, `onsite`, `location`, `salary`, `compensation`, `benefits`, `description`, `summary`, `overview`, `duties`, `task`, `perform`, etc.
-- **Light stemming** — suffix-stripping stemmer that groups morphological variants (e.g., `engineer`/`engineering`, `develop`/`developed`, `automate`/`automating`). Partial matches are detected when a resume word shares the same stem as a job keyword.
-- **Trailing-period artifact cleanup** — tokens like `dashboard.` are now cleaned to `dashboard` before processing.
-- **Section-aware locations** — `detectSections()` parses the resume into named sections (Summary, Experience, Education, Skills, Certifications, Projects, Awards, Publications, Volunteer, Languages, Interests, References) using well-known header patterns. Keywords are now reported with section context: "Skills · Line 20" instead of just "Line 20".
-- **Partial match detection** — when an exact match isn't found but a stemmed variant exists (e.g., job says "engineering" and resume says "engineer"), the keyword is reported as present with `matchStrength: 'partial'` and a 50% weight contribution to the score.
-- **Keyword suggestions** — `suggestSection()` classifies missing keywords as technical (→ Skills), process (→ Experience), or certification (→ Certifications) and provides a one-line "where to add it" hint.
+#### 1. Synonym Matching (`src/lib/keywords.ts`) — major algorithm upgrade
+- **SYNONYMS dictionary** — 40+ canonical tech terms with their aliases:
+  - Languages: JavaScript↔JS/ES6/Node, TypeScript↔TS, Python↔Py, C++↔CPP, Go↔Golang
+  - Frameworks: React↔React.js/ReactJS, Next.js↔NextJS, Vue.js↔Vue, Angular↔AngularJS, Svelte↔SvelteKit
+  - Cloud: AWS↔Amazon Web Services, GCP↔Google Cloud, Kubernetes↔K8s, Docker↔Containers
+  - Databases: PostgreSQL↔Postgres/PSQL, MongoDB↔Mongo, MySQL↔MariaDB
+  - Concepts: REST↔RESTful, GraphQL↔GQL, ML↔Machine Learning, UX↔User Experience, OOP↔Object Oriented
+- **`findSynonymMatch()`** — reverse-lookup function that checks all aliases of a keyword against the resume. Uses word-boundary regex for short forms (so "JS" doesn't match inside "JSON") and plain `includes` for longer forms.
+- **Three-tier match strength**: exact (100% weight) → synonym (75% weight) → partial/stemmed (50% weight). The `MatchStrength` type now includes `'synonym'`.
+- **`scoreResume()` updated** — checks exact → synonym → partial in sequence, with `continue` statements for clean flow control.
+- **UI updates** — synonym matches show a teal Shuffle icon with "(synonym)" label; the result header shows synonym count alongside partial count.
 
-#### 2. New Feature: Suggestions Panel (`src/components/suggestions-panel.tsx`)
-- Shows the top 5 missing keywords with priority ranking (red for #1, amber for others)
-- Each suggestion shows: keyword, frequency in job, arrow → suggested section (color-coded badge)
-- Paid users see the full reasoning; free users see "Unlock to see placement tips"
-- Section badges are color-coded: Skills=emerald, Certifications=violet, Experience=amber
+#### 2. Keyword Export (`src/components/export-button.tsx`) — new feature
+- **Dropdown menu** with CSV and JSON options (using shadcn DropdownMenu)
+- **CSV export** — Type, Keyword, Frequency, Location, Match Strength columns; free users get top 5 missing + a note about hidden keywords
+- **JSON export** — structured data including present/missing keywords, suggestions, score, tier, and export timestamp
+- **Free vs paid gating** — free exports include a watermark note and only the visible keywords; paid exports include the full list
+- **Toast feedback** — "CSV report downloaded" / "JSON report downloaded" on success
+- Added to both the top and bottom action bars on the result page
 
-#### 3. New Feature: Shareable Result Link (`src/components/share-button.tsx`)
-- "Share result" button on the result page encodes the analysis result into a base64 URL hash
-- The URL hash contains: score, present keywords (with locations + match strength), missing keywords (with frequencies), total keywords
-- On `/result#r=...`, the page decodes the shared result and displays it in read-only mode
-- A shared-result notice banner appears with a link to "Run your own analysis"
-- No server storage — the entire result lives in the URL
+#### 3. Admin Dashboard (`src/app/admin/page.tsx` + `/api/admin/stats`) — new feature
+- **`GET /api/admin/stats`** — aggregates from the database:
+  - Total unlocks + breakdown by tier (unlock/supporter/pro)
+  - Total analyses + last 7 days breakdown
+  - Unique users (cookies + emails)
+  - Estimated revenue ($1/$5/$10 per tier)
+  - 10 most recent unlocks with masked emails
+- **Security** — gated behind `ADMIN_TOKEN` env var (bearer token). In demo mode (no token) the dashboard is open with a warning banner.
+- **Dashboard UI** (`/admin`):
+  - 4 stat cards: Total unlocks, Total analyses, Unique users, Est. revenue (with colored icons)
+  - 7-day analyses bar chart (CSS-based, gradient bars, day labels)
+  - Tier breakdown with progress bars (emerald/amber/violet per tier)
+  - Recent unlocks table with masked emails (e.g., `j••••n@example.com`)
+  - Demo-mode warning banner explaining how to set ADMIN_TOKEN
+- **Footer link** — "Admin" added to the footer Legal column
 
-#### 4. New Feature: Match Strength Indicator
-- Present keywords now show either a green checkmark (exact) or an amber warning icon (partial)
-- Partial matches are labeled "(partial match)" in the keyword list
-- The result page header shows partial match count: "16 of 30 keywords found (1 partial match)"
-- Partial matches contribute 50% weight to the ATS score
-
-#### 5. Styling Improvements
-- **Homepage hero animations** — `animate-in` with `fade-in`, `slide-in-from-bottom`, staggered delays for badge → headline → subheadline → trust signals → form
-- **Animated background** — pulsing emerald/teal blobs with `animate-pulse` and custom durations
-- **Stats bar** — new emerald-colored full-width section showing "100% Client-side analysis · ~50ms Average analysis time · 0 bytes Sent to servers"
-- **Step cards** — each step has a distinct accent color (emerald, teal, cyan), hover lift effect (`hover:-translate-y-0.5 hover:shadow-lg`), icon scale on hover
-- **FAQ section** — section badge label, circular +/- toggle button with color transition on open
-- **Analyze form** — FileText/Briefcase icons in labels, border color changes when text is entered, disabled button styling when form is empty
-- **Score display** — ring glow effect with CSS drop-shadow, gradient progress bars, quick interpretation emoji (🔴🟡🟢), stat cards with hover effect
-- **Keyword panels** — first missing keyword shows frequency for free users (highest-impact keyword), partial match amber icon
-- **Result page** — shared-result notice card, share button in action bar
+#### 4. Keyword Frequency Chart (`src/components/keyword-chart.tsx`) — new feature
+- **Horizontal bar chart** showing the top 12 keywords by frequency
+- **Color-coded bars**: emerald (exact match), teal (synonym), amber (partial), red (missing)
+- **Free vs paid gating** — free users see top 6; the rest are blurred behind an unlock CTA
+- **Gradient bars** with frequency count labels
+- **Legend** — "Found" / "Missing" color key
+- Added to the result page between the keyword panels and the density heatmap
 
 ### Verification Results (agent-browser, end-to-end)
-- Homepage renders all new sections (stats bar, animated hero, improved step cards, FAQ); no console/runtime errors
-- Sample-data → Analyze → `/result` with score **61/100** (up from 59 due to partial match detection), **16/30** keywords found (up from 15)
-- Section-aware locations working: "Skills · Line 20", "Experience · Line 9", "Summary · Line 5"
-- Suggestions panel shows top 5 missing keywords with section recommendations (Skills/Experience)
-- Share button works — copies link to clipboard
-- Demo checkout flow still works end-to-end
-- Paid features: all keywords visible, heatmap visible, suggestions show full reasoning
-- Mobile viewport tested (375×812) — responsive layout works
-- Dark mode tested — correct color scheme
+- Homepage renders correctly; no console/runtime errors
+- **Synonym matching verified** — crafted a resume using "JS, TS, Vue, K8s, Postgres" against a job using "JavaScript, TypeScript, Vue.js, Kubernetes, PostgreSQL". Result: 10/16 keywords found with **4 synonyms** detected and labeled correctly in the UI.
+- **Export verified** — CSV export triggered download with "CSV saved!" button feedback; dropdown shows CSV (Spreadsheet) and JSON (Structured data) options
+- **Admin dashboard verified** — shows real data: 4 unlocks, 12 analyses, 8 unique users, $4 estimated revenue; tier breakdown bars render; 7-day chart renders; recent unlocks table with masked emails
+- **Keyword chart** renders with color-coded bars and legend
+- Mobile viewport tested (375×812) — responsive
 - `bun run lint` clean
 
 ---
@@ -103,15 +116,16 @@ Supabase SQL migration + RLS policies are included in
 
 ### Known limitations (by design / sandbox)
 - **Demo mode** — no real Stripe/Resend keys. The webhook route is correct but untestable here.
-- **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider + running the included SQL migration.
+- **Admin security** — in demo mode (no ADMIN_TOKEN), the dashboard is open. Production MUST set ADMIN_TOKEN.
+- **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider.
 - **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
 
 ### Suggested next-phase work
-1. **Usage dashboard** — small admin route (service-role) showing unlock + usage counts
-2. **Keyword import/export** — allow users to export keyword list as CSV/JSON
-3. **Side-by-side diff** — show the job description with keywords highlighted in context
-4. **Resume scoring trends** — if user analyzes multiple times, show a trend line of score changes
-5. **Keyword synonyms** — detect common synonyms (e.g., "React.js" = "React", "JS" = "JavaScript")
-6. **Batch analysis** — upload multiple job descriptions and compare which one matches best
-7. **Accessibility deep-dive** — audit heatmap color contrast, add aria-live to toast, ensure screen reader navigation for the score ring
-8. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+1. **Job description keyword highlighter** — show the job description with keywords highlighted in context (present=green, missing=red)
+2. **Resume scoring trends** — if user analyzes multiple times, show a trend line of score changes (stored client-side)
+3. **Batch analysis** — upload multiple job descriptions and compare which one matches best
+4. **Accessibility deep-dive** — audit heatmap/chart color contrast, add aria-live to toast, ensure screen reader navigation for the score ring
+5. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
+6. **Admin auth page** — add a login form for the admin dashboard instead of relying only on bearer token
+7. **Email validation improvements** — verify the unlock email domain, add rate limiting on checkout
+8. **Keyword density over time** — track how the user's score changes as they edit their resume (live re-score)

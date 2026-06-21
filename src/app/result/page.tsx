@@ -12,8 +12,10 @@ import { ScoreDisplay } from '@/components/score-display';
 import { KeywordPanels } from '@/components/keyword-panels';
 import { DensityHeatmap } from '@/components/density-heatmap';
 import { SuggestionsPanel } from '@/components/suggestions-panel';
+import { KeywordChart } from '@/components/keyword-chart';
 import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
+import { ExportButton } from '@/components/export-button';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -64,8 +66,9 @@ export default function ResultPage() {
   const { score, present, missing, suggestions, totalKeywords } = result;
   const band = scoreBand(score);
 
-  // Count partial matches for the summary.
+  // Count partial/synonym matches for the summary.
   const partialCount = present.filter((k) => k.matchStrength === 'partial').length;
+  const synonymCount = present.filter((k) => k.matchStrength === 'synonym').length;
 
   return (
     <PageShell>
@@ -79,6 +82,7 @@ export default function ResultPage() {
           </Button>
           <div className="flex items-center gap-2">
             {!isShared && <ShareButton result={result} />}
+            {!isShared && <ExportButton result={result} paid={paid} />}
             <Button
               variant="outline"
               size="sm"
@@ -124,6 +128,11 @@ export default function ResultPage() {
                 <p className="text-sm text-muted-foreground">
                   Computed locally in your browser · {present.length} of{' '}
                   {totalKeywords} job keywords found
+                  {synonymCount > 0 && (
+                    <span className="text-teal-600 dark:text-teal-400">
+                      {' '}({synonymCount} synonym{synonymCount > 1 ? 's' : ''})
+                    </span>
+                  )}
                   {partialCount > 0 && (
                     <span className="text-amber-600 dark:text-amber-400">
                       {' '}({partialCount} partial match{partialCount > 1 ? 'es' : ''})
@@ -200,6 +209,16 @@ export default function ResultPage() {
           />
         </div>
 
+        {/* Keyword frequency chart */}
+        <div className="mt-6">
+          <KeywordChart
+            present={present}
+            missing={missing}
+            paid={paid}
+            onUnlock={() => setUnlockOpen(true)}
+          />
+        </div>
+
         {/* Density heatmap (paid) */}
         {!isShared && (
           <div className="mt-6">
@@ -250,6 +269,7 @@ export default function ResultPage() {
           </Button>
           <div className="flex items-center gap-2">
             {!isShared && <ShareButton result={result} />}
+            {!isShared && <ExportButton result={result} paid={paid} />}
             <Button
               variant="outline"
               size="sm"

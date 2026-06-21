@@ -21,6 +21,7 @@ import { PrintHeader } from '@/components/print-header';
 import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { ExportButton } from '@/components/export-button';
+import { SaveButton, SavedAnalysesDialog } from '@/components/saved-analyses';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -142,6 +143,8 @@ export default function ResultPage() {
             </Link>
           </Button>
           <div className="flex items-center gap-2">
+            {!isShared && <SavedAnalysesDialog />}
+            {!isShared && <SaveButton resumeText={resumeText} jobText={jobText} result={result} />}
             {!isShared && <ShareButton result={result} />}
             {!isShared && <ExportButton result={result} paid={paid} />}
             <Button

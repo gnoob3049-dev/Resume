@@ -53,8 +53,12 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
   return (
     <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-10">
       {/* Score ring with glow effect */}
-      <div className={cn('relative size-44 shrink-0', t.ringGlow)}>
-        <svg className="size-full -rotate-90" viewBox="0 0 160 160">
+      <div
+        className={cn('relative size-44 shrink-0', t.ringGlow)}
+        role="img"
+        aria-label={`ATS score: ${score} out of 100. ${label}.`}
+      >
+        <svg className="size-full -rotate-90" viewBox="0 0 160 160" aria-hidden="true">
           {/* Background ring */}
           <circle
             cx="80"

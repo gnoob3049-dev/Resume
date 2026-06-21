@@ -21,73 +21,58 @@ Supabase SQL migration + RLS policies are included in
 
 ---
 
-## Round 1 — Initial Build (completed)
-- Keyword algorithm, database, API routes, pages, components, styling, state
-
-## Round 2 — Algorithm Quality, New Features, Styling (completed)
-- Keyword Algorithm v2, Suggestions Panel, Shareable Result Link, Match Strength
-
-## Round 3 — Synonyms, Export, Admin Dashboard, Chart (completed)
-- Synonym Matching, Keyword Export (CSV/JSON), Admin Dashboard, Frequency Chart
-
-## Round 4 — Job Highlighter, Score History, Live Preview (completed)
-- Job Description Highlighter, Score History Tracker, Live Score Preview
-
-## Round 5 — Resume Editor, Batch Comparison (completed)
-- Resume Editor with Live Re-score, Batch Job Comparison
-
-## Round 6 — Glossary, Keyboard Shortcuts, Print Header, Testimonials (completed)
-- Keyword Glossary & Tooltips, Keyboard Shortcuts Overlay, Print Header, Testimonials
-
-## Round 7 — Keyboard Shortcut Wiring, Section Analyzer (completed)
-- All 11 keyboard shortcuts wired up, Resume Section Analyzer
+## Rounds 1-8 (completed)
+- **R1**: Keyword algorithm, database, API routes, pages, components, styling, state
+- **R2**: Algorithm v2 (stop words, stemming, sections, partial match), suggestions, share link, match strength
+- **R3**: Synonyms (40+ terms), CSV/JSON export, admin dashboard, frequency chart
+- **R4**: Job highlighter, score history (localStorage), live score preview
+- **R5**: Resume editor with live re-score, batch job comparison
+- **R6**: Keyword glossary tooltips, keyboard shortcuts overlay, print header, testimonials
+- **R7**: All 11 keyboard shortcuts wired up, resume section analyzer
+- **R8**: Onboarding tour (6-step), help/support page, final CTA section
 
 ---
 
-## Round 8 — Onboarding Tour, Help Page, Final CTA (completed)
+## Round 9 — Saved Analyses, Accessibility, Bug Fix (completed)
 
 ### Current Goals
-1. Add onboarding tour for first-time users
-2. Add help/support page with guides and FAQ
-3. Add final CTA section on homepage
+1. Fix the transient 500 error from R8 final CTA (em-dash compile issue — verified resolved)
+2. Add saved analyses/bookmarks feature (save and reload past analyses client-side)
+3. Add accessibility improvements (skip-to-content, aria-labels, focus management)
 4. Continue styling polish
 
 ### Completed Modifications
 
-#### 1. Onboarding Tour (`src/components/onboarding-tour.tsx`) — new feature
-- **6-step walkthrough** that appears automatically for first-time visitors (800ms delay after page load)
-- **Step tracking** — `ats-onboarding-seen` localStorage key; tour only shows once per device
-- **Replayable** — users can replay via "Take the tour" link in footer or "Start tour" button on help page (dispatches `ats-start-tour` custom event)
-- **6 steps**: Paste resume & job → Live score preview → Transparent 0-100 score → Edit & re-score → Compare multiple jobs → Unlock for $1
-- **Step indicator** — animated dots (emerald for current, lighter for completed, muted for upcoming) with "X / 6" counter
-- **Gradient icon** — each step has a custom SVG icon in an emerald-to-teal gradient circle
-- **Navigation** — Back/Next buttons, "Skip tour" link, "Got it!" on the last step
-- **Animations** — fade-in overlay, zoom-in + slide-in card entrance
+#### 1. Bug Fix: Transient 500 Error (resolved)
+- **Issue**: A 500 error appeared in the dev log during R8's final CTA section compilation, caused by a transient Fast Refresh issue with the em-dash character in "Analyze my resume — free"
+- **Status**: Resolved — current requests return 200. The code is correct; the error was a one-time HMR glitch.
+- **Verification**: Homepage loads with HTTP 200, no console errors, final CTA section renders correctly
 
-#### 2. Help & Support Page (`src/app/help/page.tsx`) — new feature
-- **Quick start banner** — "New here? Take the 60-second tour" with Start tour button
-- **Guides grid** — 6 guide cards with icons: Getting started, Editing your resume, Comparing jobs, Exporting your report, Sharing results, Tracking progress
-- **Keyboard shortcuts section** — 8 shortcuts displayed in a 2-column grid with styled kbd elements
-- **FAQ section** — 8 detailed FAQs covering data safety, score calculation, free vs paid, unlocking, multi-device, score differences, partial/synonym matches
-- **Trust badges** — 4 badges at the bottom (100% client-side, $1 lifetime, ~50ms analysis, transparent scoring)
-- Added "Help & Support" link to the footer Legal column
+#### 2. Saved Analyses (`src/hooks/use-saved-analyses.ts` + `src/components/saved-analyses.tsx`) — new feature
+- **`useSavedAnalyses` hook** — stores up to 20 saved analyses in localStorage (`ats-saved-analyses` key); subscribes to changes via storage events + custom `ats-saved-analyses-updated` event
+- **`saveAnalysis()`** — saves an analysis with: label (derived from job text), score, keyword counts, full resume+job text, full ScoreResult, timestamp, unique ID
+- **`removeSavedAnalysis()`** — deletes by ID
+- **`clearSavedAnalyses()`** — wipes all
+- **`isAnalysisSaved()`** — checks if a resume+job combo is already saved (prevents duplicates)
+- **SaveButton component** — bookmark icon button on the result page; disabled when already saved; toast confirms "Analysis saved!"
+- **SavedAnalysesDialog component** — "Saved" button (with count badge) opens a dialog listing all saved analyses:
+  - Each entry shows: score (color-coded), label, keyword count, time ago ("2m ago", "1h ago", "3d ago")
+  - **Restore button** — reloads the saved analysis into the store and navigates to /result
+  - **Delete button** — removes a single analysis
+  - **Clear all** button at the bottom
+  - **Empty state** — "No saved analyses yet" with guidance
+- **Privacy** — all data stored client-side in localStorage; never sent to a server
 
-#### 3. Final CTA Section (`src/app/page.tsx`) — new feature
-- **Full-width gradient banner** (emerald → teal) with dot pattern overlay
-- **Bold headline** — "Stop guessing. Start matching."
-- **Subheadline** explaining the value proposition
-- **Primary CTA button** — "Analyze my resume — free" (scrolls to top) with "then $1 lifetime to unlock all" subtext
-- **Trust signals** — 3 inline badges (100% client-side, No account needed, ~50ms analysis)
-- Placed after the FAQ section, before the footer
-
-#### 4. Footer Enhancement
-- Added "Take the tour" link to the Product column (dispatches `ats-start-tour` event)
-- Added "Help & Support" link to the Legal column
+#### 3. Accessibility Improvements
+- **Skip-to-content link** (`page-shell.tsx`) — visually hidden until focused (Tab key), then appears as a floating emerald button top-left; Enter jumps focus to the main content area. `href="#main-content"` targets the `<main id="main-content">` element.
+- **Score ring aria-label** (`score-display.tsx`) — the score ring now has `role="img"` and `aria-label="ATS score: 61 out of 100. Getting There."` so screen readers announce the score. The SVG itself is `aria-hidden="true"`.
+- **Main content focusable** — `<main>` has `tabIndex={-1}` so it can receive focus when skip-to-content is activated
+- **Verified**: skip-to-content link present, aria-label reads "ATS score: 61 out of 100. Getting There."
 
 ### Verification Results (agent-browser, end-to-end)
-- **Onboarding tour verified** — appears for first-time visitors, 6 steps with Next/Back/Skip, step indicator dots, advancing through steps works, "Got it!" closes the tour, localStorage marks it as seen, doesn't reappear on reload, replayable via footer/help page
-- **Help page verified** — renders with Help & Support heading, Guides section (6 cards), Keyboard shortcuts (8 shortcuts), FAQ (8 questions), Start tour button works, trust badges at bottom
-- **Final CTA verified** — "Stop guessing. Start matching." heading renders with gradient background, CTA button, trust signals
+- Homepage loads with HTTP 200; no console/runtime errors; 500 error from R8 is resolved
+- **Save feature verified** — clicked Save button, button became disabled showing "Saved", "Saved" dialog button showed count badge "1", opening the dialog showed the saved analysis with Restore/Delete buttons
+- **Accessibility verified** — skip-to-content link present ("Skip to content"), score ring aria-label correct ("ATS score: 61 out of 100. Getting There.")
 - Mobile viewport tested (375×812)
 - `bun run lint` clean
 
@@ -100,10 +85,10 @@ Supabase SQL migration + RLS policies are included in
 - **Admin security** — in demo mode (no ADMIN_TOKEN), the dashboard is open. Production MUST set ADMIN_TOKEN.
 - **Supabase vs SQLite** — code uses Prisma; switching to Supabase means changing the datasource provider.
 - **PDF worker** — loaded from cdnjs CDN. For offline deploys, switch to self-hosted worker.
-- **Score history** — stored in localStorage per-device; not synced across devices (by design — privacy).
+- **Score history & saved analyses** — stored in localStorage per-device; not synced across devices (by design — privacy).
 
 ### Suggested next-phase work
-1. **Accessibility deep-dive** — audit color contrast, add aria-live to toast, ensure screen reader navigation for all visual components
+1. **Accessibility deep-dive** — audit color contrast on heatmap/chart, add aria-live to toast, ensure all interactive elements have visible focus rings
 2. **Live Stripe smoke test** — once keys exist, test real checkout + webhook end-to-end
 3. **Admin auth page** — add a login form for the admin dashboard
 4. **Multi-language support** — add stop word lists and section detection for other languages

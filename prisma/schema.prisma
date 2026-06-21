@@ -1,0 +1,43 @@
+// ATS Match — database schema
+// Production target: Supabase Postgres (see supabase/migrations/0001_init.sql).
+// In this sandbox we use Prisma + SQLite so the app is fully runnable without
+// external credentials. The shape mirrors the Supabase tables 1:1.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A one-time purchase record. Created by the Stripe webhook (or the demo
+/// checkout fallback when STRIPE_SECRET_KEY is absent). The unlock_key is what
+/// the user receives by email and what unlocks all paid features.
+model Unlock {
+  id              String   @id @default(cuid())
+  email           String
+  stripeSessionId String?  @map("stripe_session_id")
+  tier            String   // 'unlock' | 'supporter' | 'pro'
+  unlockKey       String   @unique @map("unlock_key")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([email])
+  @@map("unlocks")
+}
+
+/// Anonymous + per-email daily usage counter. Free tier = 1 analysis / day.
+/// Anyone may INSERT; only the service side touches privileged rows.
+model DailyUsage {
+  id               String   @id @default(cuid())
+  anonymousCookie  String?  @map("anonymous_cookie")
+  email            String?
+  date             String   // YYYY-MM-DD (SQLite has no native date type)
+  count            Int      @default(0)
+
+  @@unique([anonymousCookie, date])
+  @@unique([email, date])
+  @@index([date])
+  @@map("daily_usage")
+}

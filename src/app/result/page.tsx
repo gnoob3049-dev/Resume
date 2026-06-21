@@ -1,0 +1,237 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft, Download, Lock, Sparkles, RefreshCw, ShieldCheck,
+  Printer, Eye, EyeOff,
+} from 'lucide-react';
+import { PageShell } from '@/components/page-shell';
+import { ScoreDisplay } from '@/components/score-display';
+import { KeywordPanels } from '@/components/keyword-panels';
+import { DensityHeatmap } from '@/components/density-heatmap';
+import { UnlockDialog } from '@/components/unlock-dialog';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { useAtsStore, isPaid } from '@/lib/store';
+import { scoreBand } from '@/lib/keywords';
+
+export default function ResultPage() {
+  const router = useRouter();
+  const result = useAtsStore((s) => s.result);
+  const resumeText = useAtsStore((s) => s.resumeText);
+  const paidTier = useAtsStore((s) => s.paidTier);
+  const [unlockOpen, setUnlockOpen] = React.useState(false);
+
+  const paid = isPaid(paidTier);
+
+  // No result (e.g. direct visit / refresh) — show a friendly empty state.
+  if (!result) {
+    return (
+      <PageShell>
+        <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
+          <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-muted">
+            <Sparkles className="size-7 text-muted-foreground" />
+          </div>
+          <h1 className="text-xl font-bold">No analysis to show yet</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your analysis runs in your browser and isn't stored on a server, so
+            it disappears when you refresh. Run a new one to see your score.
+          </p>
+          <Button asChild className="mt-6 gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+            <Link href="/">
+              <ArrowLeft className="size-4" /> Back to analyzer
+            </Link>
+          </Button>
+        </div>
+      </PageShell>
+    );
+  }
+
+  const { score, present, missing, totalKeywords } = result;
+  const band = scoreBand(score);
+
+  return (
+    <PageShell>
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {/* Top bar */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5">
+            <Link href="/">
+              <ArrowLeft className="size-4" /> New analysis
+            </Link>
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => window.print()}
+            >
+              <Download className="size-4" />
+              {paid ? 'Download PDF' : 'Download PDF'}
+            </Button>
+            {!paid && (
+              <Button
+                size="sm"
+                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                onClick={() => setUnlockOpen(true)}
+              >
+                <Lock className="size-4" /> Unlock for $1
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Score card */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-6 sm:p-8">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight">Your ATS keyword report</h1>
+                <p className="text-sm text-muted-foreground">
+                  Computed locally in your browser · {present.length} of{' '}
+                  {totalKeywords} job keywords found
+                </p>
+              </div>
+              {paid ? (
+                <Badge className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
+                  <ShieldCheck className="size-3" />
+                  {paidTier === 'pro' ? 'Pro unlocked' : paidTier === 'supporter' ? 'Supporter unlocked' : 'Lifetime unlocked'}
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="gap-1 text-muted-foreground">
+                  <Eye className="size-3" /> Free preview · {5} of {missing.length} missing shown
+                </Badge>
+              )}
+            </div>
+
+            <ScoreDisplay
+              score={score}
+              totalKeywords={totalKeywords}
+              presentCount={present.length}
+              missingCount={missing.length}
+            />
+
+            <Separator className="my-6" />
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Insight
+                title="Top priority"
+                body={
+                  missing[0]
+                    ? `Add "${missing[0].keyword}" — it appears ${missing[0].frequency}× in the job description but not in your resume.`
+                    : 'Your resume covers every detected keyword. Tighten phrasing and quantified impact next.'
+                }
+              />
+              <Insight
+                title="Score band"
+                body={`${band.label} (${score}/100). ${
+                  band.tone === 'low'
+                    ? 'Focus on the high-frequency missing keywords first.'
+                    : band.tone === 'mid'
+                    ? 'You are close — a few key terms would push you into a strong match.'
+                    : 'Strong coverage. Tailor phrasing and quantified outcomes to stand out.'
+                }`}
+              />
+              <Insight
+                title="Privacy"
+                body="This report was generated entirely on your device. Neither your resume nor the job description was sent anywhere."
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Keyword panels */}
+        <div className="mt-6">
+          <KeywordPanels
+            present={present}
+            missing={missing}
+            paid={paid}
+            onUnlock={() => setUnlockOpen(true)}
+          />
+        </div>
+
+        {/* Density heatmap (paid) */}
+        <div className="mt-6">
+          <DensityHeatmap
+            resumeText={resumeText}
+            present={present}
+            paid={paid}
+            onUnlock={() => setUnlockOpen(true)}
+          />
+        </div>
+
+        {/* Unlock CTA banner (free users) */}
+        {!paid && (
+          <Card className="mt-6 overflow-hidden border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-900 dark:from-emerald-950/40 dark:to-teal-950/30">
+            <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                  <Sparkles className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold">
+                    Unlock everything for $1 — once, forever.
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Reveal all {missing.length} missing keywords with frequency,
+                    the density heatmap, and clean PDF export. No subscription.
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="lg"
+                className="shrink-0 gap-2 bg-emerald-600 text-white shadow-md hover:bg-emerald-700"
+                onClick={() => setUnlockOpen(true)}
+              >
+                <Lock className="size-4" /> Unlock for $1
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Footer actions */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5">
+            <Link href="/">
+              <RefreshCw className="size-4" /> Analyze another resume
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => window.print()}
+          >
+            <Printer className="size-4" /> Print / Save as PDF
+          </Button>
+        </div>
+
+        {/* Free-user watermark for PDF export */}
+        {!paid && (
+          <p className="mt-4 text-center text-[11px] text-muted-foreground print:block">
+            Generated with ATS Match (free) — unlock at atsmatch.app for the full
+            report. Score: {score}/100.
+          </p>
+        )}
+      </div>
+
+      <UnlockDialog bare open={unlockOpen} onOpenChange={setUnlockOpen} />
+    </PageShell>
+  );
+}
+
+function Insight({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-xl border bg-muted/20 p-4">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+        {title}
+      </h4>
+      <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{body}</p>
+    </div>
+  );
+}

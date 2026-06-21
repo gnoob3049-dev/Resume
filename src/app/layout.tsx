@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts";
+import { OnboardingTour } from "@/components/onboarding-tour";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -63,6 +64,7 @@ export default function RootLayout({
         >
           {children}
           <KeyboardShortcuts />
+          <OnboardingTour />
           <Toaster />
           <SonnerToaster richColors position="top-center" />
         </ThemeProvider>

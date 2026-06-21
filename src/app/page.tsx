@@ -1,6 +1,6 @@
 'use client';
 
-import { ShieldCheck, Lock, Zap, CheckCircle2, FileSearch, KeyRound, Download, TrendingUp, Clock, Fingerprint } from 'lucide-react';
+import { ShieldCheck, Lock, Zap, CheckCircle2, FileSearch, KeyRound, Download, TrendingUp, Clock, Fingerprint, Sparkles } from 'lucide-react';
 import { PageShell } from '@/components/page-shell';
 import { AnalyzeForm } from '@/components/analyze-form';
 import { PricingSection } from '@/components/pricing-section';
@@ -276,6 +276,56 @@ export default function Home() {
               no server storage needed. Anyone with the link can view the
               read-only snapshot.
             </Faq>
+          </div>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------------- */}
+      {/* FINAL CTA                                                          */}
+      {/* ----------------------------------------------------------------- */}
+      <section className="relative overflow-hidden border-t bg-gradient-to-br from-emerald-600 to-teal-600 text-white">
+        <div className="pointer-events-none absolute inset-0">
+          <div
+            className="absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
+              backgroundSize: '24px 24px',
+            }}
+          />
+        </div>
+        <div className="relative mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 sm:py-20">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Stop guessing. Start matching.
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-emerald-50">
+            See exactly which keywords your resume is missing — for a dollar,
+            once, forever. No subscription, no AI fluff, no data leaving your
+            browser.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button
+              size="lg"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="gap-2 bg-white text-emerald-700 shadow-lg hover:bg-emerald-50"
+            >
+              <Sparkles className="size-4" />
+              Analyze my resume — free
+            </Button>
+            <span className="text-sm text-emerald-100">
+              then <span className="font-bold">$1 lifetime</span> to unlock all
+            </span>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-emerald-100">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="size-3.5" /> 100% client-side
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5" /> No account needed
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Zap className="size-3.5" /> ~50ms analysis
+            </span>
           </div>
         </div>
       </section>

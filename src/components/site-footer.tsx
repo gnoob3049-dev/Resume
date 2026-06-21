@@ -42,6 +42,14 @@ export function SiteFooter() {
               <li><Link href="/#how" className="hover:text-foreground">How it works</Link></li>
               <li><Link href="/#pricing" className="hover:text-foreground">Why $1</Link></li>
               <li><Link href="/#faq" className="hover:text-foreground">FAQ</Link></li>
+              <li>
+                <button
+                  onClick={() => window.dispatchEvent(new CustomEvent('ats-start-tour'))}
+                  className="hover:text-foreground"
+                >
+                  Take the tour
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -51,6 +59,7 @@ export function SiteFooter() {
               <li><Link href="/#privacy" className="hover:text-foreground">Privacy</Link></li>
               <li><Link href="/#terms" className="hover:text-foreground">Terms</Link></li>
               <li><Link href="/#contact" className="hover:text-foreground">Contact</Link></li>
+              <li><Link href="/help" className="hover:text-foreground">Help & Support</Link></li>
               <li><Link href="/admin" className="hover:text-foreground">Admin</Link></li>
             </ul>
           </div>

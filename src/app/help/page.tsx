@@ -45,23 +45,19 @@ const GUIDES = [
 const FAQS = [
   {
     q: 'Is my resume data safe?',
-    a: 'Yes. The entire keyword extraction and scoring algorithm runs in your browser as TypeScript. Your resume text and the job description never leave your device. The only data stored server-side are unlock records (email + unlock key) and an anonymous daily-usage counter.',
+    a: 'Yes. The entire keyword extraction and scoring algorithm runs in your browser as TypeScript. Your resume text and the job description never leave your device.',
   },
   {
     q: 'How is the ATS score calculated?',
     a: 'We extract meaningful keywords and phrases (unigrams + bigrams/trigrams) from the job description, deduplicate so phrases win over their parts, then score your resume by the frequency-weighted percentage of those keywords it contains. Exact matches count 100%, synonym matches (e.g. JS = JavaScript) count 75%, and partial/stemmed matches (e.g. engineer = engineering) count 50%.',
   },
   {
-    q: 'What\'s the difference between free and paid?',
-    a: 'Free: 1 analysis per day, top 5 missing keywords shown (rest blurred), no frequency counts, no density heatmap, watermarked PDF. Paid ($1 lifetime): unlimited analyses, all missing keywords with frequency, density heatmap, section analyzer, clean PDF export, CSV/JSON export.',
+    q: 'Are there any usage limits?',
+    a: 'No. All features are completely free and unlimited — run as many analyses as you want, see all missing keywords, density heatmaps, section analysis, and export to CSV/JSON/PDF.',
   },
   {
-    q: 'How do I unlock the full report?',
-    a: 'Click any "Unlock for $1" button. Enter your email, pay $1 via Stripe (or use demo mode), and we\'ll email you a one-click unlock link. Click it once and a 30-day cookie unlocks all features on that device.',
-  },
-  {
-    q: 'Can I use this on multiple devices?',
-    a: 'The unlock link works on any device — just open the email link on each device you want to unlock. The cookie lasts 30 days, after which you can click the link again to re-unlock.',
+    q: 'Do I need an account?',
+    a: 'No. Just paste your resume and job description and click analyze. No sign-up, no email, no account needed.',
   },
   {
     q: 'Why is my score different from other ATS tools?',

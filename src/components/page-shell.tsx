@@ -10,7 +10,7 @@ import { SiteFooter } from '@/components/site-footer';
  */
 export function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="noise-overlay flex min-h-screen flex-col">
       {/* Skip-to-content link (visually hidden until focused) */}
       <a
         href="#main-content"

@@ -14,15 +14,13 @@ import type { ScoreResult } from '@/lib/keywords';
 
 interface Props {
   result: ScoreResult;
-  paid: boolean;
 }
 
 /**
  * Export the analysis result as CSV or JSON. Runs entirely client-side — no
- * server round-trip. Free users get a watermarked export; paid users get the
- * full keyword list with frequencies.
+ * server round-trip. Full keyword list with frequencies always included.
  */
-export function ExportButton({ result, paid }: Props) {
+export function ExportButton({ result }: Props) {
   const [done, setDone] = React.useState<string | null>(null);
 
   function download(filename: string, content: string, mime: string) {
@@ -45,16 +43,13 @@ export function ExportButton({ result, paid }: Props) {
         `Present,"${k.keyword.replace(/"/g, '""')}",${k.frequency},"${k.location}",${k.matchStrength}`
       );
     }
-    // Free users only see the top 5 missing keywords in the export.
-    const missingToShow = paid ? result.missing : result.missing.slice(0, 5);
-    const hiddenNote = paid ? '' : ` (${result.missing.length - 5} more hidden — unlock to export all)`;
-    for (const k of missingToShow) {
-      rows.push(`Missing,"${k.keyword.replace(/"/g, '""')}",${k.frequency},—,—${hiddenNote}`);
+    // Export all missing keywords.
+    for (const k of result.missing) {
+      rows.push(`Missing,"${k.keyword.replace(/"/g, '""')}",${k.frequency},—,—`);
     }
     rows.push('');
     rows.push(`ATS Score,${result.score}`);
     rows.push(`Keywords Found,${result.present.length} of ${result.totalKeywords}`);
-    if (!paid) rows.push('Note,Exported with ATS Match (free) — unlock for $1 for the full report.');
 
     download('ats-match-report.csv', rows.join('\n'), 'text/csv;charset=utf-8;');
     flash('CSV');
@@ -70,15 +65,9 @@ export function ExportButton({ result, paid }: Props) {
         location: k.location,
         matchStrength: k.matchStrength,
       })),
-      missing: paid
-        ? result.missing
-        : result.missing.slice(0, 5).concat({
-            keyword: `[${result.missing.length - 5} more hidden — unlock to export all]`,
-            frequency: 0,
-          }),
+      missing: result.missing,
       suggestions: result.suggestions,
       exportedAt: new Date().toISOString(),
-      tier: paid ? 'paid' : 'free',
     };
     download('ats-match-report.json', JSON.stringify(data, null, 2), 'application/json');
     flash('JSON');

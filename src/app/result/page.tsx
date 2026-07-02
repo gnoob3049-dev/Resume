@@ -4,8 +4,8 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft, Download, Lock, Sparkles, RefreshCw, ShieldCheck,
-  Printer, Eye,
+  ArrowLeft, Download, Sparkles, RefreshCw, ShieldCheck,
+  Printer,
 } from 'lucide-react';
 import { PageShell } from '@/components/page-shell';
 import { ScoreDisplay } from '@/components/score-display';
@@ -18,7 +18,6 @@ import { JobHighlighter } from '@/components/job-highlighter';
 import { ScoreHistory } from '@/components/score-history';
 import { ResumeEditor } from '@/components/resume-editor';
 import { PrintHeader } from '@/components/print-header';
-import { UnlockDialog } from '@/components/unlock-dialog';
 import { ShareButton, decodeSharedResult } from '@/components/share-button';
 import { ExportButton } from '@/components/export-button';
 import { SaveButton, SavedAnalysesDialog } from '@/components/saved-analyses';
@@ -26,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { useAtsStore, isPaid } from '@/lib/store';
+import { useAtsStore } from '@/lib/store';
 import { scoreBand, analyze, type ScoreResult } from '@/lib/keywords';
 
 export default function ResultPage() {
@@ -34,10 +33,10 @@ export default function ResultPage() {
   const storeResult = useAtsStore((s) => s.result);
   const resumeText = useAtsStore((s) => s.resumeText);
   const jobText = useAtsStore((s) => s.jobText);
-  const paidTier = useAtsStore((s) => s.paidTier);
   const setInputs = useAtsStore((s) => s.setInputs);
   const setResult = useAtsStore((s) => s.setResult);
-  const [unlockOpen, setUnlockOpen] = React.useState(false);
+
+  // Always treat as paid — no premium gate.
 
   // Re-analyze with edited resume text (from the resume editor).
   const handleReanalyze = React.useCallback(
@@ -53,7 +52,7 @@ export default function ResultPage() {
   // Keyboard shortcut listeners (print, edit, unlock).
   React.useEffect(() => {
     const onPrint = () => window.print();
-    const onUnlock = () => setUnlockOpen(true);
+    const onUnlock = () => {};
     const onEdit = () => {
       // Click the "Edit & re-score" button if present.
       const btn = document.querySelector('[data-action="edit-resume"]') as HTMLButtonElement | null;
@@ -68,9 +67,8 @@ export default function ResultPage() {
       window.removeEventListener('ats-unlock', onUnlock);
       window.removeEventListener('ats-edit', onEdit);
     };
-  }, [setUnlockOpen]);
+  }, []);
 
-  const paid = isPaid(paidTier);
 
   // Check for a shared result in the URL hash, or fall back to the store.
   const [sharedResult] = React.useState<ScoreResult | null>(() => {
@@ -99,7 +97,7 @@ export default function ResultPage() {
     return (
       <PageShell>
         <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 text-center">
-          <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-muted">
+          <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-muted to-muted/60">
             <Sparkles className="size-7 text-muted-foreground" />
           </div>
           <h1 className="text-xl font-bold">No analysis to show yet</h1>
@@ -107,7 +105,7 @@ export default function ResultPage() {
             Your analysis runs in your browser and isn't stored on a server, so
             it disappears when you refresh. Run a new one to see your score.
           </p>
-          <Button asChild className="mt-6 gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+          <Button asChild className="mt-6 btn-shimmer gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md hover:shadow-lg">
             <Link href="/">
               <ArrowLeft className="size-4" /> Back to analyzer
             </Link>
@@ -146,7 +144,7 @@ export default function ResultPage() {
             {!isShared && <SavedAnalysesDialog />}
             {!isShared && <SaveButton resumeText={resumeText} jobText={jobText} result={result} />}
             {!isShared && <ShareButton result={result} />}
-            {!isShared && <ExportButton result={result} paid={paid} />}
+            {!isShared && <ExportButton result={result} />}
             <Button
               variant="outline"
               size="sm"
@@ -156,15 +154,6 @@ export default function ResultPage() {
               <Download className="size-4" />
               Download PDF
             </Button>
-            {!paid && (
-              <Button
-                size="sm"
-                className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
-                onClick={() => setUnlockOpen(true)}
-              >
-                <Lock className="size-4" /> Unlock for $1
-              </Button>
-            )}
           </div>
         </div>
 
@@ -184,7 +173,9 @@ export default function ResultPage() {
         )}
 
         {/* Score card */}
-        <Card className="overflow-hidden">
+        <Card className="relative overflow-hidden">
+          {/* Subtle gradient top border */}
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-500/0 via-emerald-500/50 to-teal-500/0" />
           <CardContent className="p-6 sm:p-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -204,16 +195,6 @@ export default function ResultPage() {
                   )}
                 </p>
               </div>
-              {paid ? (
-                <Badge className="gap-1 border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-                  <ShieldCheck className="size-3" />
-                  {paidTier === 'pro' ? 'Pro unlocked' : paidTier === 'supporter' ? 'Supporter unlocked' : 'Lifetime unlocked'}
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="gap-1 text-muted-foreground">
-                  <Eye className="size-3" /> Free preview · {5} of {missing.length} missing shown
-                </Badge>
-              )}
             </div>
 
             <ScoreDisplay
@@ -257,8 +238,6 @@ export default function ResultPage() {
           <div className="mt-6">
             <SuggestionsPanel
               suggestions={suggestions}
-              paid={paid}
-              onUnlock={() => setUnlockOpen(true)}
             />
           </div>
         )}
@@ -268,8 +247,6 @@ export default function ResultPage() {
           <KeywordPanels
             present={present}
             missing={missing}
-            paid={paid}
-            onUnlock={() => setUnlockOpen(true)}
           />
         </div>
 
@@ -278,8 +255,6 @@ export default function ResultPage() {
           <KeywordChart
             present={present}
             missing={missing}
-            paid={paid}
-            onUnlock={() => setUnlockOpen(true)}
           />
         </div>
 
@@ -290,8 +265,6 @@ export default function ResultPage() {
               present={present}
               totalKeywords={totalKeywords}
               resumeText={resumeText}
-              paid={paid}
-              onUnlock={() => setUnlockOpen(true)}
             />
           </div>
         )}
@@ -303,8 +276,6 @@ export default function ResultPage() {
               jobText={jobText}
               present={present}
               missing={missing}
-              paid={paid}
-              onUnlock={() => setUnlockOpen(true)}
             />
           </div>
         )}
@@ -315,8 +286,6 @@ export default function ResultPage() {
             <DensityHeatmap
               resumeText={resumeText}
               present={present}
-              paid={paid}
-              onUnlock={() => setUnlockOpen(true)}
             />
           </div>
         )}
@@ -340,35 +309,6 @@ export default function ResultPage() {
           </div>
         )}
 
-        {/* Unlock CTA banner (free users) */}
-        {!paid && (
-          <Card className="mt-6 overflow-hidden border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 dark:border-emerald-900 dark:from-emerald-950/40 dark:to-teal-950/30">
-            <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                  <Sparkles className="size-5" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-bold">
-                    Unlock everything for $1 — once, forever.
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Reveal all {missing.length} missing keywords with frequency,
-                    placement tips, the density heatmap, and clean PDF export. No subscription.
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="lg"
-                className="shrink-0 gap-2 bg-emerald-600 text-white shadow-md hover:bg-emerald-700"
-                onClick={() => setUnlockOpen(true)}
-              >
-                <Lock className="size-4" /> Unlock for $1
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Footer actions */}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Button asChild variant="ghost" size="sm" className="gap-1.5">
@@ -378,7 +318,7 @@ export default function ResultPage() {
           </Button>
           <div className="flex items-center gap-2">
             {!isShared && <ShareButton result={result} />}
-            {!isShared && <ExportButton result={result} paid={paid} />}
+            {!isShared && <ExportButton result={result} />}
             <Button
               variant="outline"
               size="sm"
@@ -390,16 +330,8 @@ export default function ResultPage() {
           </div>
         </div>
 
-        {/* Free-user watermark for PDF export */}
-        {!paid && (
-          <p className="mt-4 text-center text-[11px] text-muted-foreground print:block">
-            Generated with ATS Match (free) — unlock at atsmatch.app for the full
-            report. Score: {score}/100.
-          </p>
-        )}
       </div>
 
-      <UnlockDialog bare open={unlockOpen} onOpenChange={setUnlockOpen} />
     </PageShell>
   );
 }
@@ -426,11 +358,15 @@ function Share2Icon({ className }: { className?: string }) {
 
 function Insight({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-xl border bg-muted/20 p-4">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-        {title}
-      </h4>
-      <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{body}</p>
+    <div className="relative overflow-hidden rounded-xl border bg-muted/15 p-4 transition-all duration-300 hover:bg-muted/25 hover:shadow-sm">
+      {/* Gradient left accent */}
+      <div className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-gradient-to-b from-emerald-500 to-teal-500" />
+      <div className="pl-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+          {title}
+        </h4>
+        <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{body}</p>
+      </div>
     </div>
   );
 }

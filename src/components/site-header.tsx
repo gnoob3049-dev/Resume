@@ -1,23 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { ShieldCheck, Sparkles, Swords } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ShieldCheck, Swords } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { useAtsStore, isPaid } from '@/lib/store';
-import { useUnlockVerifier } from '@/hooks/use-unlock';
 
 export function SiteHeader() {
-  const paidTier = useAtsStore((s) => s.paidTier);
-  // Verify unlock cookie on mount (sets paidTier if valid).
-  useUnlockVerifier();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/70 backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/50">
+      {/* Animated gradient bottom border */}
+      <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm transition-transform group-hover:scale-105">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/20 transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-emerald-600/30">
             <ShieldCheck className="size-5" />
           </span>
           <span className="flex flex-col leading-none">
@@ -31,48 +27,27 @@ export function SiteHeader() {
         <nav className="ml-6 hidden items-center gap-1 text-sm md:flex">
           <Link
             href="/#how"
-            className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="nav-underline rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >
             How it works
           </Link>
           <Link
             href="/compare"
-            className="flex items-center gap-1.5 rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="nav-underline flex items-center gap-1.5 rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >
             <Swords className="size-3.5" />
             Compare jobs
           </Link>
-          <Link
-            href="/#pricing"
-            className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            Why $1
-          </Link>
+
           <Link
             href="/#faq"
-            className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="nav-underline rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
           >
             FAQ
           </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          {isPaid(paidTier) ? (
-            <Badge
-              variant="secondary"
-              className="hidden gap-1 border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300 sm:inline-flex"
-            >
-              <Sparkles className="size-3" />
-              {paidTier === 'pro' ? 'Pro' : paidTier === 'supporter' ? 'Supporter' : 'Unlocked'}
-            </Badge>
-          ) : (
-            <Button asChild size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700">
-              <Link href="/#pricing">
-                <Sparkles className="size-4" />
-                Unlock $1
-              </Link>
-            </Button>
-          )}
           <ThemeToggle />
         </div>
       </div>

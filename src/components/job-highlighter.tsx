@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Highlighter, Lock, ChevronDown, ChevronUp } from 'lucide-react';
+import { Highlighter, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,8 +12,6 @@ interface Props {
   jobText: string;
   present: PresentKeyword[];
   missing: MissingKeyword[];
-  paid: boolean;
-  onUnlock: () => void;
 }
 
 interface Highlight {
@@ -29,7 +27,7 @@ interface Highlight {
  * keywords highlighted in context. Present keywords are green, missing are red.
  * This helps users see exactly where keywords appear in the job posting.
  */
-export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Props) {
+export function JobHighlighter({ jobText, present, missing }: Props) {
   const [expanded, setExpanded] = React.useState(false);
 
   // Build a sorted list of highlight spans by scanning the job text.
@@ -53,9 +51,8 @@ export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Pr
       }
     }
 
-    // Missing keywords — free users see only the top 5
-    const visibleMissing = paid ? missing : missing.slice(0, 5);
-    for (const k of visibleMissing) {
+    // Missing keywords — show all
+    for (const k of missing) {
       const needle = k.keyword.toLowerCase();
       let idx = textLower.indexOf(needle);
       while (idx >= 0) {
@@ -81,7 +78,7 @@ export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Pr
       }
     }
     return filtered;
-  }, [jobText, present, missing, paid]);
+  }, [jobText, present, missing]);
 
   // Render the text with highlights interleaved.
   const renderedSegments = React.useMemo(() => {
@@ -110,7 +107,7 @@ export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Pr
     : renderedSegments;
 
   const presentCount = present.length;
-  const missingVisibleCount = paid ? missing.length : Math.min(5, missing.length);
+  const missingVisibleCount = missing.length;
 
   return (
     <Card>
@@ -189,7 +186,6 @@ export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Pr
             <span className="font-medium text-emerald-600 dark:text-emerald-400">{presentCount} found</span>
             {' · '}
             <span className="font-medium text-red-600 dark:text-red-400">{missingVisibleCount} missing</span>
-            {!paid && missing.length > 5 && ` · ${missing.length - 5} hidden`}
             {' '}highlighted above
           </p>
           {jobText.length > 600 && (
@@ -208,20 +204,7 @@ export function JobHighlighter({ jobText, present, missing, paid, onUnlock }: Pr
           )}
         </div>
 
-        {/* Unlock CTA for hidden missing keywords */}
-        {!paid && missing.length > 5 && (
-          <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200/60 bg-emerald-50/40 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-            <p className="text-xs text-muted-foreground">
-              {missing.length - 5} more missing keywords are hidden in this view.
-            </p>
-            <button
-              onClick={onUnlock}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-105"
-            >
-              <Lock className="size-3" /> Unlock
-            </button>
-          </div>
-        )}
+
       </CardContent>
     </Card>
   );

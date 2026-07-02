@@ -4,21 +4,17 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { ScoreResult } from '@/lib/keywords';
 
-export type PaidTier = 'unlock' | 'supporter' | 'pro' | null;
+
 
 interface AtsState {
   /** The most recent analysis result (kept client-side only — never sent up). */
   result: ScoreResult | null;
   resumeText: string;
   jobText: string;
-  /** Verified paid tier, set after /api/unlock/[key] confirms the key. */
-  paidTier: PaidTier;
-  paidVerifiedAt: number | null;
   /** Anonymous identity for usage tracking. */
   anonCookie: string;
   setInputs: (resume: string, job: string) => void;
   setResult: (r: ScoreResult | null) => void;
-  setPaidTier: (t: PaidTier) => void;
   clear: () => void;
 }
 
@@ -35,13 +31,9 @@ export const useAtsStore = create<AtsState>()(
       result: null,
       resumeText: '',
       jobText: '',
-      paidTier: null,
-      paidVerifiedAt: null,
       anonCookie: genAnonId(),
       setInputs: (resumeText, jobText) => set({ resumeText, jobText }),
       setResult: (result) => set({ result }),
-      setPaidTier: (paidTier) =>
-        set({ paidTier, paidVerifiedAt: paidTier ? Date.now() : null }),
       clear: () => set({ result: null, resumeText: '', jobText: '' }),
     }),
     {
@@ -57,4 +49,3 @@ export const useAtsStore = create<AtsState>()(
   )
 );
 
-export const isPaid = (tier: PaidTier): boolean => tier !== null;

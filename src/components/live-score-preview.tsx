@@ -39,20 +39,20 @@ export function LiveScorePreview({ resume, job }: Props) {
 
   const tone =
     score < 40
-      ? { ring: 'text-red-500', text: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-950/30', label: 'Needs work' }
+      ? { ring: 'text-red-500', text: 'text-red-600 dark:text-red-400', bg: 'bg-red-50/80 dark:bg-red-950/20', border: 'border-red-200/60 dark:border-red-900/40', label: 'Needs work' }
       : score <= 70
-      ? { ring: 'text-amber-500', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/30', label: 'Getting there' }
-      : { ring: 'text-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/30', label: 'Strong match' };
+      ? { ring: 'text-amber-500', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50/80 dark:bg-amber-950/20', border: 'border-amber-200/60 dark:border-amber-900/40', label: 'Getting there' }
+      : { ring: 'text-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50/80 dark:bg-emerald-950/20', border: 'border-emerald-200/60 dark:border-emerald-900/40', label: 'Strong match' };
 
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-xl border px-3 py-2 text-xs animate-in fade-in slide-in-from-bottom-1 duration-300',
+        'flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-xs backdrop-blur-sm animate-in fade-in slide-in-from-bottom-1 duration-300',
         tone.bg,
-        'border-current/20'
+        tone.border
       )}
     >
-      {/* Mini ring */}
+      {/* Mini ring with glow */}
       <div className="relative size-9 shrink-0">
         <svg className="size-full -rotate-90" viewBox="0 0 36 36">
           <circle
@@ -61,7 +61,7 @@ export function LiveScorePreview({ resume, job }: Props) {
             r="15"
             fill="none"
             strokeWidth="3"
-            className="stroke-muted/30"
+            className="stroke-muted/20"
           />
           <circle
             cx="18"
@@ -72,6 +72,7 @@ export function LiveScorePreview({ resume, job }: Props) {
             strokeLinecap="round"
             strokeDasharray={`${(score / 100) * 94.2} 94.2`}
             className={cn('stroke-current transition-all duration-500', tone.ring)}
+            style={{ filter: 'drop-shadow(0 0 3px currentColor)' }}
           />
         </svg>
         <span className={cn('absolute inset-0 flex items-center justify-center text-xs font-bold tabular-nums', tone.text)}>

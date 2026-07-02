@@ -14,30 +14,33 @@ interface Props {
 const TONE = {
   low: {
     ring: 'text-red-500',
-    ringGlow: 'drop-shadow-[0_0_12px_rgba(239,68,68,0.3)]',
+    ringGlow: 'drop-shadow-[0_0_14px_rgba(239,68,68,0.35)]',
     text: 'text-red-600 dark:text-red-400',
     badge: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-900',
-    bar: 'bg-gradient-to-r from-red-400 to-red-500',
+    bar: 'bg-gradient-to-r from-red-400 via-red-500 to-rose-500',
     barBg: 'bg-red-100 dark:bg-red-950/40',
     glow: 'shadow-red-500/20',
+    statBg: 'hover:bg-red-50/50 dark:hover:bg-red-950/20',
   },
   mid: {
     ring: 'text-amber-500',
-    ringGlow: 'drop-shadow-[0_0_12px_rgba(245,158,11,0.3)]',
+    ringGlow: 'drop-shadow-[0_0_14px_rgba(245,158,11,0.35)]',
     text: 'text-amber-600 dark:text-amber-400',
     badge: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-900',
-    bar: 'bg-gradient-to-r from-amber-400 to-amber-500',
+    bar: 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500',
     barBg: 'bg-amber-100 dark:bg-amber-950/40',
     glow: 'shadow-amber-500/20',
+    statBg: 'hover:bg-amber-50/50 dark:hover:bg-amber-950/20',
   },
   high: {
     ring: 'text-emerald-500',
-    ringGlow: 'drop-shadow-[0_0_12px_rgba(16,185,129,0.3)]',
+    ringGlow: 'drop-shadow-[0_0_14px_rgba(16,185,129,0.35)]',
     text: 'text-emerald-600 dark:text-emerald-400',
     badge: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900',
-    bar: 'bg-gradient-to-r from-emerald-400 to-emerald-500',
+    bar: 'bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500',
     barBg: 'bg-emerald-100 dark:bg-emerald-950/40',
     glow: 'shadow-emerald-500/20',
+    statBg: 'hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20',
   },
 } as const;
 
@@ -66,7 +69,7 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
             r={radius}
             fill="none"
             strokeWidth="14"
-            className="stroke-muted/30"
+            className="stroke-muted/20"
           />
           {/* Animated score ring */}
           <circle
@@ -83,12 +86,12 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
               t.ring
             )}
             style={{
-              filter: `drop-shadow(0 0 6px currentColor)`,
+              filter: `drop-shadow(0 0 8px currentColor)`,
             }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={cn('text-5xl font-bold tracking-tight tabular-nums animate-in zoom-in-50 duration-700', t.text)}>
+          <span className={cn('animate-count-entrance text-5xl font-bold tracking-tight tabular-nums', t.text)}>
             {score}
           </span>
           <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -102,7 +105,7 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              'inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold',
+              'inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold shadow-sm',
               t.badge
             )}
           >
@@ -115,9 +118,9 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
 
         {/* Stats grid */}
         <div className="grid grid-cols-3 gap-3">
-          <Stat label="Keywords" value={totalKeywords} icon="📊" />
-          <Stat label="Present" value={presentCount} tone="text-emerald-600 dark:text-emerald-400" icon="✓" />
-          <Stat label="Missing" value={missingCount} tone="text-red-600 dark:text-red-400" icon="✗" />
+          <Stat label="Keywords" value={totalKeywords} icon="📊" bg={t.statBg} />
+          <Stat label="Present" value={presentCount} tone="text-emerald-600 dark:text-emerald-400" icon="✓" bg={t.statBg} />
+          <Stat label="Missing" value={missingCount} tone="text-red-600 dark:text-red-400" icon="✗" bg={t.statBg} />
         </div>
 
         {/* Progress bar */}
@@ -126,11 +129,14 @@ export function ScoreDisplay({ score, totalKeywords, presentCount, missingCount 
             <span>Keyword coverage</span>
             <span className="tabular-nums font-medium">{score}%</span>
           </div>
-          <div className={cn('h-2.5 w-full overflow-hidden rounded-full', t.barBg)}>
+          <div className={cn('h-3 w-full overflow-hidden rounded-full', t.barBg)}>
             <div
-              className={cn('h-full rounded-full transition-all duration-1000 ease-out', t.bar)}
+              className={cn('relative h-full rounded-full transition-all duration-1000 ease-out', t.bar)}
               style={{ width: `${score}%` }}
-            />
+            >
+              {/* Shimmer overlay on progress bar */}
+              <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+            </div>
           </div>
         </div>
 
@@ -150,15 +156,20 @@ function Stat({
   value,
   tone,
   icon,
+  bg,
 }: {
   label: string;
   value: number;
   tone?: string;
   icon?: string;
+  bg?: string;
 }) {
   return (
-    <div className="rounded-xl border bg-muted/30 p-3 text-center transition-colors hover:bg-muted/50">
-      <div className={cn('text-2xl font-bold tabular-nums', tone)}>{value}</div>
+    <div className={cn(
+      'rounded-xl border bg-muted/20 p-3 text-center transition-all duration-300',
+      bg
+    )}>
+      <div className={cn('animate-count-entrance text-2xl font-bold tabular-nums', tone)}>{value}</div>
       <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
         {label}
       </div>

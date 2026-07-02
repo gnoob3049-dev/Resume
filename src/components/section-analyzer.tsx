@@ -1,6 +1,6 @@
 'use client';
 
-import { Layers, Lock } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -10,8 +10,6 @@ interface Props {
   present: PresentKeyword[];
   totalKeywords: number;
   resumeText: string;
-  paid: boolean;
-  onUnlock: () => void;
 }
 
 interface SectionStat {
@@ -29,7 +27,7 @@ interface SectionStat {
  * This helps users understand WHERE in their resume to add keywords, not just
  * which ones are missing.
  */
-export function SectionAnalyzer({ present, totalKeywords, resumeText, paid, onUnlock }: Props) {
+export function SectionAnalyzer({ present, totalKeywords, resumeText }: Props) {
   // Group present keywords by their detected section.
   const sectionMap = new Map<string, PresentKeyword[]>();
   const noSection: PresentKeyword[] = [];
@@ -101,8 +99,7 @@ export function SectionAnalyzer({ present, totalKeywords, resumeText, paid, onUn
                     style={{ width: `${Math.max(3, pct)}%` }}
                   />
                 </div>
-                {paid && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
+                <div className="mt-1.5 flex flex-wrap gap-1">
                     {s.keywords.slice(0, 6).map((kw) => (
                       <span
                         key={kw}
@@ -111,31 +108,11 @@ export function SectionAnalyzer({ present, totalKeywords, resumeText, paid, onUn
                         {kw}
                       </span>
                     ))}
-                    {s.keywords.length > 6 && (
-                      <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                        +{s.keywords.length - 6} more
-                      </span>
-                    )}
                   </div>
-                )}
               </div>
             );
           })}
         </div>
-
-        {!paid && (
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200/60 bg-emerald-50/40 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-            <p className="text-xs text-muted-foreground">
-              Unlock to see which keywords are in each section.
-            </p>
-            <button
-              onClick={onUnlock}
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-105"
-            >
-              <Lock className="size-3" /> Unlock
-            </button>
-          </div>
-        )}
 
         <p className="mt-3 text-xs text-muted-foreground">
           Longer bars = more matched keywords in that section. Add missing
